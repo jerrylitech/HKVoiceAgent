@@ -1,0 +1,34 @@
+# TTS DPO on the CosyVoice2 line (ms-swift rlhf style; plan-only config).
+# UTMOS / NISQA label preference pairs OFFLINE; they are never an RL reward
+# (docs/reward-design.md: MOS predictors are hackable, so they only rank pairs).
+rlhf_type: dpo
+model: CosyVoice2-0.5B                # exact repo id pinned at kickoff
+dataset:
+  train_files: artifacts/dpo/tts/pairs.jsonl
+  # pair = (prompt text + reference speaker embedding, chosen wav, rejected wav)
+  labeler:
+    primary: utmos
+    secondary: nisqa
+    min_margin: 0.3                   # discard pairs the labelers disagree on
+    human_audit_fraction: 0.05
+beta: 0.1
+loss_type: sigmoid
+train:
+  tuner: full
+  learning_rate: 5.0e-7
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 8
+  num_train_epochs: 1
+  warmup_ratio: 0.05
+sft_stage:
+  # DPO starts from the TTS SFT checkpoint trained on AISHELL-3 + licensed pools
+  checkpoint: artifacts/ckpt/sft-tts
+  data: artifacts/sft/tts/train.jsonl
+eval:
+  metrics: [utmos, dnsmos, nisqa, seed-tts-eval]
+  gate: artifacts/eval/tts_baseline.json
+trainer:
+  nnodes: 1
+  n_gpus_per_node: 8
+  project_name: voiceagent
+  experiment_name: dpo-tts

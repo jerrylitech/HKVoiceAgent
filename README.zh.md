@@ -1,0 +1,66 @@
+# VoiceAgent
+
+[English](README.md) | 中文
+
+**开源语音 Agent 生命周期管线：ASR、TTS 与端到端语音对话。**
+
+VoiceAgent 把开放语音语料变成可信赖的座舱式语音助手：生命周期每个阶段都可由本仓库的
+脚本与配置复现，全开源技术栈，运维以 telemetry 为本。产品域是车内语音交互——座舱噪声、
+barge-in 打断、多音区麦克风阵列、口音、多轮指代与歧义指令——按正常的硬性产品条件对待。
+
+data -> model -> training -> inference -> harness -> eval -> safety -> ops
+
+| 阶段 | 模块 | 技术栈 |
+|---|---|---|
+| 数据 | `data/` | Ray Data 音频漏斗（解码 -> 16 kHz 单声道 -> silero VAD -> 切分 -> 强制对齐 -> langID -> 去重 -> SNR 过滤 -> 版本化发布），逐源 license 审计门，数据闭环飞轮，合成三防 QC |
+| 模型 | `docs/model-selection.zh.md` | ASR：Qwen3-ASR 1.7B/0.6B、SenseVoice Small、MOSS-Transcribe-Diarize、Whisper-large-v3 教师；TTS：CosyVoice2；S2S：Qwen2.5-Omni / MiMo-Audio |
+| 训练 | `train/configs/` | SFT + 拒绝采样；ASR GRPO `R = gate(langID)·(1−CER)`；TTS SFT+DPO（UTMOS/NISQA 仅作离线偏好标注）；agent GRPO 轨迹级 + 过程奖励 |
+| 推理 | `docs/inference-serving.zh.md` | SGLang-Omni MLX 端侧（Apple silicon）、vLLM / faster-whisper 服务端分层、流式部分提交、post-stop wait 一等指标 |
+| Harness | `harness/` | 带种子的座舱模拟器（噪声、barge-in、多音区）、工具调用沙盒、六段轨迹 schema、热词偏置、说话人分离 ≤ 8 人 |
+| 评测 | `eval/` | WER/CER/SEAME/MER、UTMOS/DNSMOS/NISQA/seed-tts-eval、RTF、任务成功率、工具调用准确率、barge-in 恢复率、post-stop wait、污染检查 |
+| 安全 | `docs/safety-playbook.zh.md` | 发布前红蓝对抗门：声音克隆授权、深伪滥用、音频提示注入、PII 脱敏、水印检查；本地优先隐私默认 |
+| 运维 | `telemetry/`、`deploy/` | OpenTelemetry、Prometheus、Grafana、SLO、金丝雀 + 回滚门、飞轮运营、坏例看板 |
+
+安全在运维之前：红蓝 playbook 不过就不发布；金丝雀与回滚门随后落在运维。
+
+## 快速开始（仅计划）
+
+```bash
+make plan   # 干跑数据闭环飞轮：阶段图 + 五类挖掘信号
+make sim    # 打印带种子的座舱事件脚本（JSON；无音频）
+make qa     # ruff check + ruff format --check + pytest（仅 CPU，无网络）
+```
+
+本仓库当前交付计划、脚本与配置：`train/configs/`、`telemetry/`、`deploy/` 在生产启动时
+执行，而非在此。CI 不跑任何训练、推理或音频管线。这个缺口是明说的，不是掩盖的。
+
+## 设计文档
+
+- `docs/data-spec.zh.md` - 音频漏斗、license 审计、数据闭环飞轮、合成 QC
+- `docs/model-selection.zh.md` - ASR 分层、TTS 线、S2S 第三腿、投机解码草稿
+- `docs/training-objectives.zh.md` - SFT / 拒绝采样 / GRPO / DPO 阶梯与消融
+- `docs/reward-design.zh.md` - 门控部分分、过程奖励、防 hacking
+- `docs/inference-serving.zh.md` - MLX 端侧 + 服务端分层、流式部分提交、卸载
+- `docs/harness-sandbox.zh.md` - 座舱模拟器、工具沙盒、轨迹 schema
+- `docs/eval-metrics.zh.md` - 指标定义、自动 vs 人工评分、污染检查
+- `docs/safety-playbook.zh.md` - 红蓝发布前门、隐私默认
+- `docs/ops-runbook.zh.md` - SLO、金丝雀/回滚、飞轮运营、坏例挖掘
+- `docs/distributed.zh.md` - Ray / verl / vLLM 拓扑与规模测算（仅计划）
+
+每篇文档都有英文对应版（`*.md`）。
+
+## 消费者
+
+暂无。座舱模拟器是唯一负载来源；真正对外服务后，外部消费者将作为普通
+OpenAI-compatible 客户端接入。
+
+## 引用
+
+- MiMo-V2.6: Scaling Reinforcement Learning Towards Self-Improvement —
+  [arXiv:2610.11959](https://arxiv.org/abs/2610.11959)。公开 RL 报告，引用其分组评分、
+  多层 reward-hacking 防御与异步 RL 拓扑（`docs/reward-design.zh.md`、
+  `docs/distributed.zh.md`）。
+- Voxt — [sgl-project/sglang-omni](https://github.com/sgl-project/sglang-omni)。流式
+  部分提交的公开先行工作：4 分 46 秒听写上 post-stop wait 从 32.3s 降到 2.6s（方法见
+  Voxt `docs/eval.md`），以及 DFlash / Distil-Whisper 投机草稿
+  （`docs/inference-serving.zh.md`）。

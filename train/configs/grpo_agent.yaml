@@ -1,0 +1,60 @@
+# Voice-Agent GRPO: trajectory-level + process rewards with credit assignment
+# over planning / tool-selection / parameter-generation / execution-judgment /
+# error-recovery steps (docs/reward-design.md). Plan-only config.
+data:
+  train_files: artifacts/rl/agent/train.parquet
+  val_files: artifacts/rl/agent/val.parquet
+  prompt_key: episode                 # cockpit_sim script + task + context
+  max_prompt_length: 4096
+  max_response_length: 4096
+actor_rollout_ref:
+  model:
+    path: artifacts/ckpt/sft-agent    # SFT on restored gold trajectories
+  actor:
+    strategy: fsdp
+    optim:
+      lr: 1.0e-6
+    ppo_mini_batch_size: 64
+    ppo_micro_batch_size_per_gpu: 2
+  rollout:
+    name: vllm
+    mode: sync
+    n: 8
+    temperature: 1.0
+    gpu_memory_utilization: 0.6
+    tensor_model_parallel_size: 2
+    agent:
+      loop: harness.agent_loop:run_episode   # lands with the training kickoff
+      max_turns: 8
+      sandbox: deploy/sandbox/compose.yml
+  ref:
+    log_prob_micro_batch_size_per_gpu: 2
+algorithm:
+  adv_estimator: grpo
+  kl_ctrl:
+    kl_coef: 0.001
+reward:
+  custom_reward_function:
+    path: train/reward_agent.py
+    name: compute_reward
+  weights:
+    trajectory: 0.5                   # task success + multi-task completion
+    process: 0.5                      # split evenly over the five step kinds
+  process_weights:
+    planning: 0.1
+    tool_selection: 0.1
+    parameter_generation: 0.1
+    execution_judgment: 0.1
+    error_recovery: 0.1
+  barge_in_recovery_bonus: 0.1        # capped; never overrides task failure
+ablations:
+  ppo_with_rm: planned                # PPO + learned RM row, not the default
+  sparse_outcome_only: planned
+trainer:
+  nnodes: 2
+  n_gpus_per_node: 8
+  total_epochs: 1
+  save_freq: 50
+  test_freq: 25
+  project_name: voiceagent
+  experiment_name: grpo-agent

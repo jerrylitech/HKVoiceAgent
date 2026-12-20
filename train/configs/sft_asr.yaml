@@ -1,0 +1,33 @@
+# ASR SFT on Qwen3-ASR-1.7B (verl fsdp_sft_trainer style; plan-only config).
+# Exact trainer keys pinned at kickoff, same convention as sibling repos.
+data:
+  train_files: artifacts/sft/asr/train.parquet
+  val_files: artifacts/sft/asr/val.parquet
+  prompt_key: audio_manifest          # path + transcript + langID per sample
+  max_prompt_length: 3072             # audio tokens after encoder downsampling
+  max_response_length: 512
+model:
+  path: Qwen/Qwen3-ASR-1.7B           # 8bit serving tier; 0.6B-4bit is the edge tier
+  enable_lora: false
+train:
+  strategy: fsdp
+  optim:
+    lr: 1.0e-5
+    warmup_ratio: 0.03
+  micro_batch_size_per_gpu: 4
+  max_length: 3584
+mixture:
+  # rejection sampling: keep best-of-n transcripts only when CER against the
+  # forced-alignment reference is below threshold and langID gate passes
+  rejection_sampling:
+    n: 4
+    cer_threshold: 0.10
+    langid_gate: true
+  sources: [wenetspeech, gigaspeech, common_voice, librispeech, synthetic_cabin]
+trainer:
+  nnodes: 1
+  n_gpus_per_node: 8
+  total_epochs: 2
+  save_freq: 200
+  project_name: voiceagent
+  experiment_name: sft-asr-1.7b

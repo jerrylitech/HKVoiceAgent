@@ -1,0 +1,50 @@
+# Plan config: alert rules for the VoiceAgent SLOs (docs/ops-runbook.md).
+groups:
+  - name: voiceagent-latency
+    rules:
+      - alert: RealTimeFactorHigh
+        expr: histogram_quantile(0.95, sum(rate(asr_rtf_bucket[5m])) by (le)) > 0.5
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: ASR RTF p95 above 0.5 - streaming budget at risk
+      - alert: PostStopWaitHigh
+        expr: histogram_quantile(0.95, sum(rate(post_stop_wait_seconds_bucket[5m])) by (le)) > 3.0
+        for: 10m
+        labels: {severity: critical}
+        annotations:
+          summary: post-stop wait p95 above 3s - partial-commit path degraded
+  - name: voiceagent-interaction
+    rules:
+      - alert: BargeInRecoveryLow
+        expr: sum(rate(barge_in_recovered_total[15m])) / sum(rate(barge_in_events_total[15m])) < 0.9
+        for: 15m
+        labels: {severity: warning}
+        annotations:
+          summary: barge-in recovery rate below 90%
+      - alert: TaskSuccessDrop
+        expr: sum(rate(task_success_total[30m])) / sum(rate(task_total[30m])) < 0.85
+        for: 30m
+        labels: {severity: warning}
+        annotations:
+          summary: task success rate below 85% - freeze canary promotion
+  - name: voiceagent-flywheel
+    rules:
+      - alert: FlywheelLag
+        expr: time() - flywheel_last_release_timestamp_seconds > 7 * 24 * 3600
+        labels: {severity: warning}
+        annotations:
+          summary: no flywheel release in 7 days - mining loop stalled
+      - alert: PiiDesensitizationFailures
+        expr: increase(pii_desensitize_fail_total[1h]) > 0
+        labels: {severity: critical}
+        annotations:
+          summary: PII desensitization failed - halt flywheel ingestion
+  - name: voiceagent-canary
+    rules:
+      - alert: CanaryErrorBudgetBurn
+        expr: sum(rate(canary_error_total[10m])) / sum(rate(canary_request_total[10m])) > 0.02
+        for: 10m
+        labels: {severity: critical}
+        annotations:
+          summary: canary error budget burning - trigger rollback gate

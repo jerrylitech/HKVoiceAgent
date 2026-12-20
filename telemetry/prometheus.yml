@@ -1,0 +1,30 @@
+# Plan config: scrape targets for the VoiceAgent serving / harness / flywheel stack.
+# Nothing here runs in CI; brought up with the production kickoff (docs/ops-runbook.md).
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - alerts.yml
+
+scrape_configs:
+  - job_name: voice-serving
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["serving:8000"]
+        labels: {tier: server}
+  - job_name: mlx-edge
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["edge-bridge:9100"]
+        labels: {tier: on-device}
+  - job_name: cockpit-sandbox
+    static_configs:
+      - targets: ["simulator:9110", "tool-sandbox:9111"]
+  - job_name: flywheel
+    static_configs:
+      - targets: ["flywheel-exporter:9120"]
+  - job_name: pushgateway
+    honor_labels: true
+    static_configs:
+      - targets: ["pushgateway:9091"]

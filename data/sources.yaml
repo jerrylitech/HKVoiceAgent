@@ -1,0 +1,63 @@
+# Public speech corpora admitted to the funnel. Every source must pass the
+# license-audit gate (docs/data-spec.md) before a single hour is decoded.
+# license_status: audited | pending  -- pending sources never enter a release.
+defaults:
+  sample_rate: 16000
+  channels: 1
+  license_gate:
+    redistribution: false        # raw audio never re-uploaded; only derived manifests
+    attribution_required: true
+    commercial_use_checked: true
+
+sources:
+  - name: wenetspeech
+    url: https://github.com/wenet-e2e/WenetSpeech
+    license: CC-BY-4.0 (annotations); audio under source terms
+    license_status: pending      # per-clip source terms need review before release
+    languages: [zh]
+    hours: 10000
+    domain: meeting, web video, podcast   # long-form, noisy
+    use: [asr_sft, asr_rl, vad]
+  - name: aishell3
+    url: https://www.openslr.org/93/
+    license: Apache-2.0
+    license_status: audited
+    languages: [zh]
+    hours: 85
+    domain: multi-speaker read speech
+    use: [tts_sft, tts_dpo]
+  - name: common_voice
+    url: https://commonvoice.mozilla.org/
+    license: CC0-1.0
+    license_status: audited
+    languages: [zh, en, yue, ja, ko]
+    hours: 2000
+    domain: accented read speech, crowd-sourced
+    use: [asr_sft, accent_eval]
+  - name: librispeech
+    url: https://www.openslr.org/12
+    license: CC-BY-4.0
+    license_status: audited
+    languages: [en]
+    hours: 960
+    domain: audiobook read speech
+    use: [asr_sft, alignment_calibration]
+  - name: gigaspeech
+    url: https://github.com/SpeechColab/GigaSpeech
+    license: Apache-2.0
+    license_status: audited
+    languages: [en]
+    hours: 10000
+    domain: audiobook, podcast, web video
+    use: [asr_sft, asr_rl]
+
+# Long-tail cabin conditions (noise, barge-in, multi-zone, accents, anaphora,
+# ambiguous commands) are covered by synthesis + augmentation, gated by
+# data/synth_qc.py three preventions; no proprietary recordings are used.
+synthetic:
+  generator: cosyvoice2
+  qc_gates: [anti_distortion, anti_distribution_shift, anti_answer_contamination]
+  max_kl: 0.15
+  min_similarity: 0.85
+  contamination_ngram: 8
+  contamination_max_overlap: 0.2

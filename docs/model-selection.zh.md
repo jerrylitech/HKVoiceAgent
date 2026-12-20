@@ -1,0 +1,48 @@
+# 模型选型
+
+> English: [model-selection.md](model-selection.md)
+
+三条腿：ASR 分层、TTS 线、端到端语音对话（S2S）。全部基座为公开开放权重；
+模型下载以 SHA-256 钉住（`docs/inference-serving.zh.md`）。
+
+## ASR 分层
+
+| 模型 | 角色 | 语言 | 服务层 |
+|---|---|---|---|
+| Qwen3-ASR 1.7B（8bit） | 精度层 | 30 语言 + 22 种中文方言 | 服务端 / edge-pro |
+| Qwen3-ASR 0.6B（4bit） | 端侧层 | 同族更小 | 端侧 MLX |
+| SenseVoice Small | 快速多语 | zh / yue / en / ja / ko | 服务端低延迟 |
+| MOSS-Transcribe-Diarize | 会议 | zh / en 多说话人 | 服务端，≤ 8 个说话人标签 |
+| Whisper-large-v3 | OPD 教师 | 多语 | 仅服务端，不随产品发布 |
+
+路由：端侧层先答；服务端层对低置信片段重打分。Whisper-large-v3 是精度层的
+蒸馏教师，不是生产 endpoint——其延迟画像不符合座舱预算。
+
+## TTS 线
+
+CosyVoice2 做流式合成：zero-shot 说话人 prompt 仅来自已授权参考音频
+（`docs/safety-playbook.zh.md`），支持风格指令，分块流式让首音频延迟保持在
+交互预算内。偏好调优为 SFT + DPO，UTMOS / NISQA 仅作离线配对标注
+（`docs/reward-design.zh.md` 解释为何绝不作 RL 奖励）。
+
+## 第三腿：端到端语音对话（S2S）
+
+在公开基座 Qwen2.5-Omni 或 MiMo-Audio 上后训练。S2S 腿保留级联
+ASR -> LLM -> TTS 路径丢掉的副语言上下文（语气、迟疑、barge-in）。它与
+agent GRPO 配方共用训练（`train/configs/grpo_agent.yaml`），必须在任务
+成功率与 barge-in 恢复率上胜过级联才能替换任何级联层——这是诚实的门，
+因为今天 S2S 基座在纯文本工具推理上更弱。
+
+## 投机解码草稿
+
+DFlash 与 Distil-Whisper 草稿，公开先行工作来自
+[sgl-project/sglang-omni](https://github.com/sgl-project/sglang-omni)（Voxt）。
+草稿是可选加速器：启用前逐层测接受率；接受率低于盈亏平衡点的草稿直接
+停用，而不是无限调参。
+
+## 选型规则
+
+- 任何更换（基座、量化、草稿）必须先优于记录的评测基线才能晋升；门在
+  `docs/eval-metrics.zh.md`。
+- 量化层逐语言验证：4bit 不得让方言 CER 回退超出约定预算。
+- 诚实缺口：分层路由阈值与草稿接受率盈亏点在首次实测前都是计划值。

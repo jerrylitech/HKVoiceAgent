@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="VoiceAgent: an open-source lifecycle pipeline for voice agents - Ray Data audio funnel, ASR/TTS/S2S post-training, gated rewards, MLX on-device inference, cockpit harness, eval, safety gates and telemetry-first operations.">
+  <meta name="theme-color" content="#07111f">
+  <title>VoiceAgent</title>
+  <script>
+    try {
+      const savedTheme = localStorage.getItem("VoiceAgent-theme");
+      document.documentElement.dataset.theme = savedTheme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      const savedLanguage = localStorage.getItem("VoiceAgent-language");
+      document.documentElement.lang = savedLanguage || "en";
+    } catch { document.documentElement.dataset.theme = "dark"; }
+  </script>
+  <style>
+    :root {
+      --paper: #f3f7fc;
+      --paper-soft: #e6eef8;
+      --panel: rgba(255,255,255,.72);
+      --ink: #0b1626;
+      --muted: #53657c;
+      --line: rgba(17,42,76,.18);
+      --accent: #6c7cff;
+      --accent-soft: color-mix(in srgb, var(--accent) 13%, transparent);
+      --reverse: #f7fbff;
+    }
+    :root[data-theme="dark"] {
+      --paper: #07111f;
+      --paper-soft: #0a192b;
+      --panel: rgba(12,29,50,.72);
+      --ink: #f2f7ff;
+      --muted: #9db0ca;
+      --line: rgba(207,225,255,.16);
+    }
+    * { box-sizing: border-box; }
+    html { font-size: 17px; scroll-behavior: smooth; scroll-padding-top: 110px; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 82% 0, color-mix(in srgb, var(--accent) 20%, transparent), transparent 30rem),
+        linear-gradient(145deg, var(--paper), var(--paper-soft));
+      font-family: "Baskerville", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", "Songti SC", "STSong", "SimSun", serif;
+      min-height: 100vh;
+    }
+    a { color: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    .shell { width: min(1380px, calc(100% - 96px)); margin: 0 auto; }
+    .topbar { position: fixed; z-index: 100; top: 0; left: 0; width: 100%; height: 88px; border-bottom: 1px solid transparent; transition: height 300ms ease, border-color 300ms ease, background-color 300ms ease; }
+    .topbar.is-scrolled { height: 72px; border-color: var(--line); background: color-mix(in srgb, var(--paper) 90%, transparent); backdrop-filter: blur(18px); }
+    .topbar-inner { width: 100%; height: 100%; margin: 0; padding-inline: max(48px, calc((100vw - 1380px) / 2)); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 24px; }
+    .brand { display: flex; align-items: center; justify-self: start; gap: 12px; text-decoration: none; }
+    .brand-mark { display: grid; place-items: center; width: 35px; height: 35px; border: 1px solid var(--ink); color: var(--ink); font: 700 .82rem/1 "Consolas", monospace; }
+    .brand strong { display: block; font-family: "Constantia", "Iowan Old Style", Georgia, serif; font-size: 1.18rem; font-weight: 600; letter-spacing: -.035em; line-height: 1.2; }
+    .nav { display: flex; justify-content: center; gap: 24px; }
+    @media (max-width: 1100px) { .nav { display: none; } }
+    .nav a { position: relative; color: var(--ink); font-family: "Baskerville", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", "Songti SC", "STSong", "SimSun", serif; font-size: .82rem; font-weight: 550; letter-spacing: 0; text-decoration: none; text-transform: none; }
+    .nav a::after { position: absolute; right: 0; bottom: -7px; left: 0; height: 1px; content: ""; background: currentColor; transform: scaleX(0); transform-origin: right; transition: transform 250ms ease; }
+    .nav a:hover::after, .nav a:focus-visible::after, .nav a.is-active::after { transform: scaleX(1); transform-origin: left; }
+    .controls { display: flex; align-items: center; justify-self: end; gap: 14px; }
+    .control { padding: 0; border: 0; color: var(--ink); background: transparent; cursor: pointer; font-family: "Aptos", "Segoe UI", sans-serif; }
+    .control[data-language] { display: flex; align-items: center; gap: 6px; padding: 8px 2px; font-family: "SFMono-Regular", "Cascadia Code", "Roboto Mono", "Liberation Mono", monospace; font-size: .82rem; font-weight: 600; }
+    .control[data-language] > span:not(.language-divider) { color: var(--muted); transition: color 180ms ease; }
+    .control[data-language] > span.is-current { color: var(--ink); }
+    .language-divider { color: color-mix(in srgb, var(--ink) 34%, transparent); }
+    .control[data-theme-toggle] { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--line-strong); transition: color 180ms ease, border-color 180ms ease, background 180ms ease, transform 220ms ease; }
+    .control[data-theme-toggle]:hover { color: var(--paper); border-color: var(--accent); background: var(--accent); transform: rotate(8deg); }
+    .theme-icon { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .theme-icon-sun { display: none; }
+    :root[data-theme="dark"] .theme-icon-sun { display: block; }
+    :root[data-theme="dark"] .theme-icon-moon { display: none; }
+    .hero { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 48px; align-items: center; padding-top: calc(88px + 72px); padding-bottom: 64px; }
+    .hero-copy { min-width: 0; }
+    .stage-index { color: var(--accent); font: 650 .72rem/1.4 "Consolas", monospace; letter-spacing: .12em; }
+    h1, h2, h3 { margin: 0; }
+    .hero-title { max-width: 1180px; font-family: "Constantia", "Iowan Old Style", Georgia, serif; font-size: clamp(3.8rem, 5.2vw, 5.8rem); font-weight: 400; letter-spacing: -.045em; line-height: 1.08; }
+    .hero-title > span { display: block; }
+    html[lang="en"] .hero-title { font-size: clamp(3.2rem, 4.35vw, 4.9rem); letter-spacing: -.05em; }
+    .hero-title-accent { color: var(--accent); font-style: italic; }
+    html[lang="zh"] .hero-title { font-size: clamp(3.8rem, 5.2vw, 5.8rem); font-style: normal; letter-spacing: -.045em; line-height: 1.1; }
+    html[lang="zh"] .hero-title-accent { font-style: normal; }
+    .hero-title .is-streaming::after { display: inline-block; width: .06em; height: .82em; margin-left: .08em; background: var(--accent); content: ""; vertical-align: -.05em; animation: caret 720ms steps(1, end) infinite; }
+    @keyframes caret { 50% { opacity: 0; } }
+    .hero-subtitle { max-width: 910px; margin: 32px 0 0; color: var(--ink); font-family: "Baskerville", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", "Songti SC", "STSong", "SimSun", serif; font-size: clamp(1.06rem, 1.2vw, 1.24rem); line-height: 1.78; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 34px; }
+    .action { display: inline-flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 22px; border: 1px solid var(--accent); text-decoration: none; font-family: "Baskerville", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", "Songti SC", "STSong", "SimSun", serif; font-size: .95rem; font-weight: 600; letter-spacing: .01em; }
+    .action.primary { color: var(--reverse); background: var(--accent); }
+    .action:hover { transform: translateY(-2px); }
+    .github-icon { width: 20px; height: 20px; fill: currentColor; }
+    .github-arrow { margin-left: 4px; font-size: 1rem; line-height: 1; transform: translateY(-1px); }
+    .section { padding-block: clamp(64px, 8vw, 110px); border-top: 1px solid var(--line); }
+    .section-head { margin-bottom: 38px; }
+    .section-head h2 { font: 400 clamp(2.4rem, 4vw, 4.2rem)/1 Georgia, serif; letter-spacing: -.045em; }
+    .section-head p { max-width: 680px; margin: 12px 0 0; color: var(--muted); line-height: 1.7; }
+    .stages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+    .stage { min-height: 230px; padding: 25px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--panel); }
+    .stage:nth-child(2), .stage:nth-child(5) { background: color-mix(in srgb, var(--accent) 6%, var(--panel)); }
+    .stage h3 { margin-top: 28px; font: 400 1.5rem/1.15 Georgia, serif; }
+    .stage p { margin: 14px 0 0; color: var(--muted); line-height: 1.65; }
+    .principles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .principles article { min-height: 210px; padding: 24px; border: 1px solid var(--line); background: var(--panel); }
+    .principles span { color: var(--accent); font: 650 .75rem/1 "Consolas", monospace; }
+    .principles h3 { margin-top: 42px; font: 400 1.45rem/1.2 Georgia, serif; }
+    .principles p { color: var(--muted); line-height: 1.65; }
+    .tut-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
+    .tut-nav a { padding: 6px 12px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); font: 600 .74rem/1 "Consolas", monospace; text-decoration: none; }
+    .tut-nav a:hover { color: var(--ink); border-color: var(--accent); }
+    .tut-step { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 20px; padding: 26px 0; border-top: 1px solid var(--line); }
+    .tut-step:first-of-type { border-top: 0; }
+    .tut-index { color: var(--accent); font: 650 .8rem/1.5 "Consolas", monospace; letter-spacing: .1em; }
+    .tut-step h3 { font: 400 1.35rem/1.25 Georgia, serif; }
+    .tut-step p { margin: 10px 0 0; color: var(--muted); line-height: 1.7; }
+    .tut-step .check { color: var(--ink); font-size: .9rem; }
+    .codeblock { position: relative; margin: 14px 0 0; border: 1px solid var(--line); background: color-mix(in srgb, var(--paper-soft) 88%, black 5%); }
+    :root[data-theme="dark"] .codeblock { background: rgba(3, 10, 20, .6); }
+    .codeblock pre { margin: 0; padding: 16px 18px; overflow-x: auto; }
+    .codeblock code { font: .8rem/1.65 "SFMono-Regular", "Cascadia Code", "Roboto Mono", "Liberation Mono", monospace; white-space: pre; color: var(--ink); }
+    .copy { position: absolute; top: 8px; right: 8px; padding: 4px 10px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); cursor: pointer; font: 600 .68rem/1 "Consolas", monospace; }
+    .copy:hover { color: var(--ink); border-color: var(--accent); }
+    .tbl-wrap { overflow-x: auto; margin-top: 18px; border: 1px solid var(--line); }
+    table.tbl { width: 100%; border-collapse: collapse; background: var(--panel); font-size: .84rem; }
+    .tbl th, .tbl td { padding: 10px 14px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; line-height: 1.55; }
+    .tbl th { color: var(--accent); font: 650 .72rem/1.4 "Consolas", monospace; letter-spacing: .08em; text-transform: uppercase; }
+    .tbl td { color: var(--muted); }
+    .tbl td:first-child { color: var(--ink); }
+    .checklist { margin: 18px 0 0; padding: 0; list-style: none; }
+    .checklist li { position: relative; padding: 10px 0 10px 28px; border-bottom: 1px solid var(--line); color: var(--muted); line-height: 1.6; }
+    .checklist li::before { position: absolute; top: 10px; left: 0; content: "▢"; color: var(--accent); }
+    @media (max-width: 860px) {
+      .topbar { height: 76px; }
+      .topbar-inner { padding-inline: 24px; }
+      .hero { padding-top: calc(76px + 66px); }
+      .nav { display: none; }
+      .hero-subtitle { max-width: 680px; }
+      html[lang="en"] .hero-title { font-size: clamp(2.55rem, 8.5vw, 3.8rem); }
+      html[lang="zh"] .hero-title { font-size: clamp(3.2rem, 10.2vw, 5.1rem); line-height: 1.14; }
+      .section-head { grid-template-columns: 1fr; gap: 10px; }
+      .stages, .principles { grid-template-columns: 1fr 1fr; }
+      .tut-step { grid-template-columns: 1fr; gap: 6px; }
+    }
+    @media (max-width: 560px) {
+      .shell { width: min(100% - 32px, 1380px); }
+      .control { padding-inline: 9px; }
+      html[lang="en"] .hero-title { font-size: clamp(2rem, 7.8vw, 3.05rem); line-height: 1.1; }
+      html[lang="zh"] .hero-title { font-size: clamp(2.7rem, 10.8vw, 3.75rem); line-height: 1.16; }
+      .hero-subtitle { margin-top: 26px; font-size: .94rem; }
+      .stages, .principles { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; scroll-behavior: auto !important; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="#top">
+        <span class="brand-mark">JL</span>
+        <span><strong>Jialiang Li's VoiceAgent</strong></span>
+      </a>
+      <nav class="nav" aria-label="Project navigation">
+        <a href="#data" data-en="Data" data-zh="数据">Data</a>
+        <a href="#model" data-en="Model" data-zh="模型">Model</a>
+        <a href="#training" data-en="Training" data-zh="训练">Training</a>
+        <a href="#inference" data-en="Inference" data-zh="推理">Inference</a>
+        <a href="#harness" data-en="Harness" data-zh="Harness">Harness</a>
+        <a href="#eval" data-en="Eval" data-zh="评测">Eval</a>
+        <a href="#safety" data-en="Safety" data-zh="安全">Safety</a>
+        <a href="#ops" data-en="Ops" data-zh="运维">Ops</a>
+      </nav>
+      <div class="controls">
+        <button class="control" type="button" data-language><span data-language-current="en">EN</span><span class="language-divider">/</span><span data-language-current="zh">中文</span></button>
+        <button class="control" type="button" data-theme-toggle aria-label="Switch to dark mode" aria-pressed="false"><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5"></circle><path d="M12 2v2.2M12 19.8V22M4.93 4.93l1.56 1.56M17.51 17.51l1.56 1.56M2 12h2.2M19.8 12H22M4.93 19.07l1.56-1.56M17.51 6.49l1.56-1.56"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.3A8.5 8.5 0 0 1 8.7 3.8 8.5 8.5 0 1 0 20.2 15.3Z"></path></svg></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell" id="top">
+    <section class="hero">
+      <div class="hero-copy">
+        <h1 class="hero-title">
+          <span data-en="Hi! I’m" data-zh="Hi！我是">Hi! I’m</span>
+          <span class="hero-title-accent" data-en="Jialiang Li’s VoiceAgent" data-zh="李嘉梁的VoiceAgent">Jialiang Li’s VoiceAgent</span>
+          <span data-en="An Open-Source Voice-Agent" data-zh="一个开源的语音 Agent" data-break-before="语音">An Open-Source Voice-Agent</span>
+          <span class="hero-title-accent" data-en="Lifecycle Engine" data-zh="生命周期引擎">Lifecycle Engine</span>
+        </h1>
+        <p class="hero-subtitle" data-en="VoiceAgent turns open speech corpora into a cockpit-style voice assistant: a Ray Data audio funnel with a closed data flywheel, gated rewards for ASR / TTS / speech-dialogue post-training, MLX on-device inference with streaming partial commit, a seeded cockpit harness, gated evaluation, pre-release safety gates and telemetry-first operations." data-zh="VoiceAgent 把开放语音语料变成座舱式语音助手：带数据闭环飞轮的 Ray Data 音频漏斗、ASR / TTS / 语音对话后训练的门控奖励、流式部分提交的 MLX 端侧推理、带种子的座舱 harness、门控评测、发布前安全门，以及以 telemetry 为本的运维。">VoiceAgent turns open speech corpora into a cockpit-style voice assistant: a Ray Data audio funnel with a closed data flywheel, gated rewards for ASR / TTS / speech-dialogue post-training, MLX on-device inference with streaming partial commit, a seeded cockpit harness, gated evaluation, pre-release safety gates and telemetry-first operations.</p>
+        <div class="hero-actions">
+          <a class="action primary" href="https://github.com/jerrylitech/VoiceAgent" target="_blank" rel="noreferrer">
+            <svg class="github-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .7C5.7.7.7 5.7.7 12c0 5 3.3 9.2 7.8 10.7.6.1.8-.3.8-.6v-2.2c-3.2.7-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.6-1.3-1.6-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.6-.3-5.3-1.3-5.3-5.8 0-1.3.5-2.3 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11 11 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.9 1.2 1.9 1.2 3.2 0 4.5-2.7 5.5-5.3 5.8.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6 4.5-1.5 7.8-5.7 7.8-10.7C23.3 5.7 18.3.7 12 .7z"/></svg><span>GitHub</span><span class="github-arrow" aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="principles">
+      <div class="section-head">
+        <div>
+          <h2 data-en="Design" data-zh="设计">Design</h2>
+          <p data-en="A voice agent is only as trustworthy as its latency, its data loop and its privacy defaults." data-zh="语音 Agent 的可信度，取决于它的延迟、数据闭环与隐私默认。">A voice agent is only as trustworthy as its latency, its data loop and its privacy defaults.</p>
+        </div>
+      </div>
+      <div class="principles">
+        <article>
+          <span>01</span>
+          <h3 data-en="Post-stop wait is first-class" data-zh="post-stop wait 是一等指标">Post-stop wait is first-class</h3>
+          <p data-en="Streaming partial commit targets the tail after the user stops talking; Voxt reports 32.3s to 2.6s on a 4m46s dictation. We alert on p95, not averages." data-zh="流式部分提交瞄准用户说完后的尾延迟；Voxt 在 4 分 46 秒听写上报告 32.3s 降到 2.6s。我们对 p95 告警，不看平均。">Streaming partial commit targets the tail after the user stops talking; Voxt reports 32.3s to 2.6s on a 4m46s dictation. We alert on p95, not averages.</p>
+        </article>
+        <article>
+          <span>02</span>
+          <h3 data-en="Closed data flywheel" data-zh="数据闭环飞轮">Closed data flywheel</h3>
+          <p data-en="Online logs become restored trajectories, attributed failures and quality-tiered training pools; five signal classes, three synthesis preventions, canary release." data-zh="在线日志变成还原轨迹、归因失败与质量分层训练池；五类信号、合成三防、金丝雀发布。">Online logs become restored trajectories, attributed failures and quality-tiered training pools; five signal classes, three synthesis preventions, canary release.</p>
+        </article>
+        <article>
+          <span>03</span>
+          <h3 data-en="Local-first privacy" data-zh="本地优先隐私">Local-first privacy</h3>
+          <p data-en="On-device MLX by default; audio never goes to the LLM, text only; PII is desensitized before the flywheel; no analytics." data-zh="默认端侧 MLX；音频绝不进 LLM，只进文本；PII 先脱敏再进飞轮；无 analytics。">On-device MLX by default; audio never goes to the LLM, text only; PII is desensitized before the flywheel; no analytics.</p>
+        </article></div>
+    </section>
+
+    <section class="section" id="pipeline">
+      <div class="section-head">
+        <div>
+          <h2 data-en="Lifecycle pipeline" data-zh="生命周期管线">Lifecycle pipeline</h2>
+          <p data-en="Eight stages, safety before ops: nothing ships until the red/blue playbook passes, then canary and rollback gates take over. Plans, scripts and configs today; execution at the production kickoff." data-zh="八个阶段，安全在运维之前：红蓝 playbook 不过就不发布，随后金丝雀与回滚门接手。今天交付计划、脚本与配置；生产启动时执行。">Eight stages, safety before ops: nothing ships until the red/blue playbook passes, then canary and rollback gates take over. Plans, scripts and configs today; execution at the production kickoff.</p>
+        </div>
+      </div>
+      <div class="stages">
+        <article class="stage" id="data">
+          <div class="stage-index">01 / DATA</div>
+          <h3 data-en="Audio funnel + closed flywheel" data-zh="音频漏斗 + 闭环飞轮">Audio funnel + closed flywheel</h3>
+          <p data-en="Ray Data: decode, 16 kHz mono, silero VAD, segment, forced alignment, langID, dedup, SNR filter, versioned release; license audit per source; five mining signals; three-prevention synthesis QC." data-zh="Ray Data：解码、16 kHz 单声道、silero VAD、切分、强制对齐、langID、去重、SNR 过滤、版本化发布；逐源 license 审计；五类挖掘信号；合成三防 QC。">Ray Data: decode, 16 kHz mono, silero VAD, segment, forced alignment, langID, dedup, SNR filter, versioned release; license audit per source; five mining signals; three-prevention synthesis QC.</p>
+        </article>
+        <article class="stage" id="model">
+          <div class="stage-index">02 / MODEL</div>
+          <h3 data-en="Three legs, open weights" data-zh="三条腿，开放权重">Three legs, open weights</h3>
+          <p data-en="ASR tiers Qwen3-ASR 1.7B/0.6B, SenseVoice Small, MOSS-Transcribe-Diarize, Whisper-large-v3 teacher; CosyVoice2 TTS; S2S on Qwen2.5-Omni / MiMo-Audio; DFlash / Distil-Whisper drafts." data-zh="ASR 分层 Qwen3-ASR 1.7B/0.6B、SenseVoice Small、MOSS-Transcribe-Diarize、Whisper-large-v3 教师；CosyVoice2 TTS；Qwen2.5-Omni / MiMo-Audio 上的 S2S；DFlash / Distil-Whisper 草稿。">ASR tiers Qwen3-ASR 1.7B/0.6B, SenseVoice Small, MOSS-Transcribe-Diarize, Whisper-large-v3 teacher; CosyVoice2 TTS; S2S on Qwen2.5-Omni / MiMo-Audio; DFlash / Distil-Whisper drafts.</p>
+        </article>
+        <article class="stage" id="training">
+          <div class="stage-index">03 / TRAINING</div>
+          <h3 data-en="Gated rewards, process credit" data-zh="门控奖励，过程信用">Gated rewards, process credit</h3>
+          <p data-en="SFT + rejection sampling; ASR GRPO R = gate(langID)·(1−CER); TTS SFT+DPO with UTMOS/NISQA as offline labelers; agent GRPO with trajectory + process rewards over five step kinds." data-zh="SFT + 拒绝采样；ASR GRPO R = gate(langID)·(1−CER)；TTS SFT+DPO，UTMOS/NISQA 仅作离线标注；agent GRPO 轨迹级 + 过程奖励覆盖五类步骤。">SFT + rejection sampling; ASR GRPO R = gate(langID)·(1−CER); TTS SFT+DPO with UTMOS/NISQA as offline labelers; agent GRPO with trajectory + process rewards over five step kinds.</p>
+        </article>
+        <article class="stage" id="inference">
+          <div class="stage-index">04 / INFERENCE</div>
+          <h3 data-en="Edge MLX + server tiers" data-zh="端侧 MLX + 服务端分层">Edge MLX + server tiers</h3>
+          <p data-en="SGLang-Omni MLX on Apple silicon; vLLM / faster-whisper server tiers; streaming partial commit; 10-min idle unload; SHA-256-pinned model downloads." data-zh="Apple silicon 上的 SGLang-Omni MLX；vLLM / faster-whisper 服务端分层；流式部分提交；10 分钟空闲卸载；SHA-256 钉住模型下载。">SGLang-Omni MLX on Apple silicon; vLLM / faster-whisper server tiers; streaming partial commit; 10-min idle unload; SHA-256-pinned model downloads.</p>
+        </article>
+        <article class="stage" id="harness">
+          <div class="stage-index">05 / HARNESS</div>
+          <h3 data-en="Seeded cockpit, tool sandbox" data-zh="带种子座舱，工具沙盒">Seeded cockpit, tool sandbox</h3>
+          <p data-en="Noise profiles, barge-in scripts, multi-zone mic gains; tool-calling sandbox; six-segment trajectory schema; hotword biasing; diarization up to 8 speakers; History-Retry-from-recording." data-zh="噪声 profile、barge-in 脚本、多音区麦克风增益；工具调用沙盒；六段轨迹 schema；热词偏置；至多 8 人说话人分离；History-Retry-from-recording。">Noise profiles, barge-in scripts, multi-zone mic gains; tool-calling sandbox; six-segment trajectory schema; hotword biasing; diarization up to 8 speakers; History-Retry-from-recording.</p>
+        </article>
+        <article class="stage" id="eval">
+          <div class="stage-index">06 / EVAL</div>
+          <h3 data-en="Gated metrics, human rubric" data-zh="门控指标，人工评分">Gated metrics, human rubric</h3>
+          <p data-en="WER/CER/SEAME/MER; UTMOS/DNSMOS/NISQA/seed-tts-eval; RTF; task success, tool-call accuracy, barge-in recovery, end-to-end latency, post-stop wait; contamination checks." data-zh="WER/CER/SEAME/MER；UTMOS/DNSMOS/NISQA/seed-tts-eval；RTF；任务成功率、工具调用准确率、barge-in 恢复率、端到端延迟、post-stop wait；污染检查。">WER/CER/SEAME/MER; UTMOS/DNSMOS/NISQA/seed-tts-eval; RTF; task success, tool-call accuracy, barge-in recovery, end-to-end latency, post-stop wait; contamination checks.</p>
+        </article>
+        <article class="stage" id="safety">
+          <div class="stage-index">07 / SAFETY</div>
+          <h3 data-en="Red/blue pre-release gates" data-zh="红蓝发布前门">Red/blue pre-release gates</h3>
+          <p data-en="Voice-clone consent, deepfake misuse, audio prompt injection, PII desensitization, watermark checks; local-first privacy, audio never sent to the LLM, Keychain-style secrets, no analytics." data-zh="声音克隆授权、深伪滥用、音频提示注入、PII 脱敏、水印检查；本地优先隐私、音频绝不进 LLM、Keychain 式秘密存储、无 analytics。">Voice-clone consent, deepfake misuse, audio prompt injection, PII desensitization, watermark checks; local-first privacy, audio never sent to the LLM, Keychain-style secrets, no analytics.</p>
+        </article>
+        <article class="stage" id="ops">
+          <div class="stage-index">08 / OPS</div>
+          <h3 data-en="Telemetry-first operations" data-zh="telemetry 为本的运维">Telemetry-first operations</h3>
+          <p data-en="OpenTelemetry, Prometheus, Grafana; SLOs on RTF, post-stop wait, barge-in recovery; canary + rollback gates; flywheel operations; bad-case mining kanban." data-zh="OpenTelemetry、Prometheus、Grafana；RTF、post-stop wait、barge-in 恢复率的 SLO；金丝雀 + 回滚门；飞轮运营；坏例挖掘看板。">OpenTelemetry, Prometheus, Grafana; SLOs on RTF, post-stop wait, barge-in recovery; canary + rollback gates; flywheel operations; bad-case mining kanban.</p>
+        </article></div>
+    </section>
+
+    <section class="section" id="quickstart">
+      <div class="section-head">
+        <div>
+          <h2 data-en="Quickstart (plan-only)" data-zh="快速开始（仅计划）">Quickstart (plan-only)</h2>
+          <p data-en="What runs today, on CPU, without network or audio. Training, serving and audio pipelines are plan artifacts executed at the production kickoff - the gap is stated, not hidden." data-zh="今天能在 CPU 上跑什么：无网络、无音频。训练、服务与音频管线是生产启动时执行的计划产物——缺口是明说的，不是掩盖的。">What runs today, on CPU, without network or audio. Training, serving and audio pipelines are plan artifacts executed at the production kickoff - the gap is stated, not hidden.</p>
+        </div>
+      </div>
+      <nav class="tut-nav" aria-label="Quickstart steps">
+        <a href="#t0">00</a><a href="#t1">01</a><a href="#t2">02</a><a href="#t3">03</a>
+      </nav>
+
+      <article class="tut-step" id="t0">
+        <div class="tut-index">00</div>
+        <div>
+          <h3 data-en="Clone and CPU checks" data-zh="克隆与 CPU 检查">Clone and CPU checks</h3>
+          <p data-en="Python 3.12+, git. The dev extra installs ruff and pytest only; the production stack (Ray, verl, vLLM, SGLang-Omni) lands at the execution kickoff." data-zh="Python 3.12+、git。dev extra 只装 ruff 与 pytest；生产栈（Ray、verl、vLLM、SGLang-Omni）在执行启动时安装。">Python 3.12+, git. The dev extra installs ruff and pytest only; the production stack (Ray, verl, vLLM, SGLang-Omni) lands at the execution kickoff.</p>
+          <div class="codeblock"><button class="copy" type="button">copy</button><pre><code>git clone https://github.com/jerrylitech/VoiceAgent.git &amp;&amp; cd VoiceAgent
+python3 -m venv .venv &amp;&amp; source .venv/bin/activate
+pip install -e ".[dev]"
+make qa   # ruff check + ruff format --check + pytest; CPU only, no network</code></pre></div>
+        </div>
+      </article>
+
+      <article class="tut-step" id="t1">
+        <div class="tut-index">01</div>
+        <div>
+          <h3 data-en="Dry-run the data flywheel" data-zh="干跑数据飞轮">Dry-run the data flywheel</h3>
+          <p data-en="Prints the closed loop - online logs, trajectory restore, failure attribution, quality tiering, training, eval, canary release - plus the five mining signal classes. Nothing executes." data-zh="打印闭环——在线日志、轨迹还原、失败归因、质量分层、训练、评测、金丝雀发布——以及五类挖掘信号。不执行任何东西。">Prints the closed loop - online logs, trajectory restore, failure attribution, quality tiering, training, eval, canary release - plus the five mining signal classes. Nothing executes.</p>
+          <div class="codeblock"><button class="copy" type="button">copy</button><pre><code>make plan   # python3 -m data.flywheel --dry-run</code></pre></div>
+          <p class="check" data-en="Check: the printed loop ends back at online_logs, and all five signal classes appear." data-zh="检查：打印的闭环回到 online_logs，五类信号全部出现。">Check: the printed loop ends back at online_logs, and all five signal classes appear.</p>
+        </div>
+      </article>
+
+      <article class="tut-step" id="t2">
+        <div class="tut-index">02</div>
+        <div>
+          <h3 data-en="Generate a cockpit episode script" data-zh="生成座舱 episode 脚本">Generate a cockpit episode script</h3>
+          <p data-en="Seeded noise profile, multi-zone gains and barge-in timestamps as JSON. Same seed, same script - every regression is replayable. Audio rendering is a downstream plan step." data-zh="带种子的噪声 profile、多音区增益与 barge-in 时间戳，输出 JSON。同 seed 同脚本——每个回归可重放。音频渲染是下游计划步骤。">Seeded noise profile, multi-zone gains and barge-in timestamps as JSON. Same seed, same script - every regression is replayable. Audio rendering is a downstream plan step.</p>
+          <div class="codeblock"><button class="copy" type="button">copy</button><pre><code>make sim    # python3 -m harness.cockpit_sim --seed 42 --duration 60 --profile highway</code></pre></div>
+          <p class="check" data-en="Check: active zone gain is 1.0, barge-ins come from other zones and stay inside the episode." data-zh="检查：活跃音区增益 1.0，barge-in 来自其他音区且落在 episode 内。">Check: active zone gain is 1.0, barge-ins come from other zones and stay inside the episode.</p>
+        </div>
+      </article>
+
+      <article class="tut-step" id="t3">
+        <div class="tut-index">03</div>
+        <div>
+          <h3 data-en="Read the design docs before the kickoff" data-zh="启动前先读设计文档">Read the design docs before the kickoff</h3>
+          <ul class="checklist">
+            <li data-en="data-spec: funnel stages, license audit, flywheel, three preventions." data-zh="data-spec：漏斗阶段、license 审计、飞轮、三防。">data-spec: funnel stages, license audit, flywheel, three preventions.</li>
+            <li data-en="reward-design: gated partial credit and process rewards, anti-hacking layers." data-zh="reward-design：门控部分分与过程奖励、防 hacking 层。">reward-design: gated partial credit and process rewards, anti-hacking layers.</li>
+            <li data-en="safety-playbook: red/blue gates before any canary." data-zh="safety-playbook：任何金丝雀之前的红蓝门。">safety-playbook: red/blue gates before any canary.</li>
+            <li data-en="distributed: topology and sizing, plan-only, every estimate labelled." data-zh="distributed：拓扑与测算，仅计划，每个估计都有标注。">distributed: topology and sizing, plan-only, every estimate labelled.</li>
+          </ul>
+        </div>
+      </article>
+    </section>
+
+    <section class="section" id="distributed">
+      <div class="section-head">
+        <div>
+          <h2 data-en="Distributed architecture" data-zh="分布式架构">Distributed architecture</h2>
+          <p data-en="Data on Ray Data, training on verl / ms-swift, serving on vLLM / faster-whisper, verification on a sandbox replica pool, edge on MLX. Plan-only: no number below has been measured yet. Details: docs/distributed.md." data-zh="数据用 Ray Data，训练用 verl / ms-swift，服务用 vLLM / faster-whisper，验证用沙盒副本池，端侧用 MLX。仅计划：下方没有任何数字被实测过。细节见 docs/distributed.zh.md。">Data on Ray Data, training on verl / ms-swift, serving on vLLM / faster-whisper, verification on a sandbox replica pool, edge on MLX. Plan-only: no number below has been measured yet. Details: docs/distributed.md.</p>
+        </div>
+      </div>
+      <div class="codeblock"><pre><code>Ray cluster
+  head: GCS + dashboard + job driver        gpu workers: verl actor / ref / rollout
+  cpu workers: Ray Data audio funnel        |
+                                            |  weight sync (verl native)
+sandbox pool  &lt;-- HTTP fan-out -------------+------------------&gt;  vLLM rollout (TP2)
+N x tool-sandbox replicas                   |                     serving: vLLM / faster-whisper
+telemetry: OTel -&gt; Prometheus / Grafana; pushgateway (train)
+edge: SGLang-Omni MLX on Apple silicon (outside the cluster)</code></pre></div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr>
+            <th data-en="Stage" data-zh="阶段">Stage</th>
+            <th data-en="Framework" data-zh="框架">Framework</th>
+            <th data-en="Parallelism axis" data-zh="并行轴">Parallelism axis</th>
+            <th data-en="Configured in" data-zh="配置位置">Configured in</th>
+          </tr></thead>
+          <tbody>
+            <tr><td data-en="Audio funnel" data-zh="音频漏斗">Audio funnel</td><td>Ray Data map_batches</td><td data-en="per-stage actor concurrency" data-zh="逐 stage actor 并发">per-stage actor concurrency</td><td>docs/data-spec.md</td></tr>
+            <tr><td>ASR SFT / GRPO</td><td>verl FSDP</td><td data-en="shard DP + rollout TP2" data-zh="shard DP + rollout TP2">shard DP + rollout TP2</td><td>train/configs/sft_asr.yaml, grpo_asr.yaml</td></tr>
+            <tr><td>TTS SFT + DPO</td><td>ms-swift</td><td data-en="DP + grad accumulation" data-zh="DP + 梯度累积">DP + grad accumulation</td><td>train/configs/dpo_tts.yaml</td></tr>
+            <tr><td>Agent GRPO</td><td>verl FSDP</td><td data-en="DP + rollout TP2 + sandbox replicas" data-zh="DP + rollout TP2 + 沙盒副本">DP + rollout TP2 + sandbox replicas</td><td>train/configs/grpo_agent.yaml</td></tr>
+            <tr><td data-en="Tool verification" data-zh="工具验证">Tool verification</td><td data-en="sandbox replica pool" data-zh="沙盒副本池">sandbox replica pool</td><td data-en="replicas x in-flight calls" data-zh="副本数 x 在途调用">replicas x in-flight calls</td><td>deploy/sandbox/compose.yml</td></tr>
+            <tr><td data-en="Serving" data-zh="服务">Serving</td><td>vLLM / faster-whisper / MLX</td><td data-en="TP / replicas per tier" data-zh="逐层 TP / 副本">TP / replicas per tier</td><td>docs/inference-serving.md</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p data-en="Sizing (estimates): a 10k-hour funnel pass at 20x realtime per CPU worker with 64 workers is about 8 wall hours; an agent GRPO step is 64 prompts x G=8 = 512 episodes, usually sandbox-bound. The async RL topology of the MiMo-V2.6 report (arXiv:2610.11959) is a candidate once synchronous steps stall, not the default." data-zh="测算（估计）：1 万小时漏斗按单 CPU worker 20x 实时、64 worker 约 8 小时墙钟；agent GRPO 单步 = 64 prompt x G=8 = 512 episode，通常受限于沙盒。MiMo-V2.6 报告（arXiv:2610.11959）的异步 RL 拓扑在同步单步停滞后是候选，不是默认。">Sizing (estimates): a 10k-hour funnel pass at 20x realtime per CPU worker with 64 workers is about 8 wall hours; an agent GRPO step is 64 prompts x G=8 = 512 episodes, usually sandbox-bound. The async RL topology of the MiMo-V2.6 report (arXiv:2610.11959) is a candidate once synchronous steps stall, not the default.</p>
+    </section>
+
+    <section class="section" id="references">
+      <div class="section-head">
+        <div>
+          <h2 data-en="References" data-zh="引用">References</h2>
+          <p data-en="Public prior art, cited where genuinely relevant." data-zh="公开先行工作，只在真正相关处引用。">Public prior art, cited where genuinely relevant.</p>
+        </div>
+      </div>
+      <ul class="checklist">
+        <li data-en="MiMo-V2.6: Scaling Reinforcement Learning Towards Self-Improvement - arXiv:2610.11959. Groupwise grading, multi-layer reward-hacking defense, async RL topology." data-zh="MiMo-V2.6: Scaling Reinforcement Learning Towards Self-Improvement - arXiv:2610.11959。分组评分、多层 reward-hacking 防御、异步 RL 拓扑。">MiMo-V2.6: Scaling Reinforcement Learning Towards Self-Improvement - arXiv:2610.11959. Groupwise grading, multi-layer reward-hacking defense, async RL topology.</li>
+        <li data-en="Voxt - sgl-project/sglang-omni. Streaming partial commit: post-stop wait 32.3s to 2.6s on a 4m46s dictation (method in Voxt docs/eval.md); DFlash / Distil-Whisper speculative drafts." data-zh="Voxt - sgl-project/sglang-omni。流式部分提交：4 分 46 秒听写上 post-stop wait 从 32.3s 降到 2.6s（方法见 Voxt docs/eval.md）；DFlash / Distil-Whisper 投机草稿。">Voxt - sgl-project/sglang-omni. Streaming partial commit: post-stop wait 32.3s to 2.6s on a 4m46s dictation (method in Voxt docs/eval.md); DFlash / Distil-Whisper speculative drafts.</li>
+      </ul>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const root = document.documentElement;
+      const languageButton = document.querySelector("button[data-language]");
+      const themeButton = document.querySelector("[data-theme-toggle]");
+      const translatable = [...document.querySelectorAll("[data-en][data-zh]")];
+      let language = root.lang === "zh" ? "zh" : "en";
+      const heroLines = [...document.querySelectorAll(".hero-title > span")];
+      const heroSubtitle = document.querySelector(".hero-subtitle");
+      const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+      const streamTimers = [];
+      let streamToken = 0;
+
+      function clearStreamTimers() {
+        streamToken += 1;
+        streamTimers.splice(0).forEach(clearTimeout);
+      }
+
+      function wait(ms, token) {
+        return new Promise((resolve) => {
+          const timer = setTimeout(() => resolve(token === streamToken), ms);
+          streamTimers.push(timer);
+        });
+      }
+
+      function renderBrokenText(element, text) {
+        const marker = element.dataset.breakBefore;
+        const breakIndex = marker ? text.indexOf(marker) : -1;
+        element.replaceChildren();
+        if (breakIndex <= 0) {
+          element.textContent = text;
+          return;
+        }
+        element.append(document.createTextNode(text.slice(0, breakIndex)));
+        element.append(document.createElement("br"));
+        element.append(document.createTextNode(text.slice(breakIndex)));
+      }
+
+      async function streamText(element, text, token, breakBefore = "") {
+        element.style.visibility = "visible";
+        element.classList.add("is-streaming");
+        element.replaceChildren();
+        let textNode = document.createTextNode("");
+        element.append(textNode);
+        let breakInserted = false;
+        for (const character of Array.from(text)) {
+          if (token !== streamToken) return false;
+          if (!breakInserted && breakBefore && character === breakBefore) {
+            element.append(document.createElement("br"));
+            textNode = document.createTextNode("");
+            element.append(textNode);
+            breakInserted = true;
+          }
+          textNode.appendData(character);
+          await wait(/[，。！？；：,.!?;:]/.test(character) ? 62 : 18, token);
+        }
+        element.classList.remove("is-streaming");
+        return token === streamToken;
+      }
+
+      async function streamHero() {
+        clearStreamTimers();
+        const token = streamToken;
+        const lineTexts = heroLines.map((line) => line.textContent.trim());
+        const breakMarkers = heroLines.map((line) => line.dataset.breakBefore || "");
+        const subtitleText = heroSubtitle.textContent.trim();
+        if (reduceMotion.matches) {
+          heroLines.forEach((line, index) => renderBrokenText(line, lineTexts[index]));
+          return;
+        }
+        heroLines.forEach((line) => {
+          line.textContent = "";
+          line.style.visibility = "hidden";
+        });
+        heroSubtitle.textContent = "";
+        heroSubtitle.style.visibility = "hidden";
+        for (const [index, line] of heroLines.entries()) {
+          if (!(await streamText(line, lineTexts[index], token, breakMarkers[index]))) return;
+          await wait(110, token);
+        }
+        await streamText(heroSubtitle, subtitleText, token);
+      }
+
+      function applyLanguage() {
+        root.lang = language;
+        document.documentElement.dataset.language = language;
+        translatable.forEach((node) => { node.textContent = node.dataset[language]; });
+        languageButton.querySelector('[data-language-current="en"]').classList.toggle("is-current", language === "en");
+        languageButton.querySelector('[data-language-current="zh"]').classList.toggle("is-current", language === "zh");
+        try { localStorage.setItem("VoiceAgent-language", language); } catch {}
+      }
+      languageButton.addEventListener("click", () => { language = language === "en" ? "zh" : "en"; applyLanguage(); });
+      themeButton.addEventListener("click", () => {
+        const next = root.dataset.theme === "dark" ? "light" : "dark";
+        root.dataset.theme = next;
+        themeButton.setAttribute("aria-pressed", String(next === "dark"));
+        try { localStorage.setItem("VoiceAgent-theme", next); } catch {}
+      });
+      applyLanguage();
+      streamHero();
+      themeButton.setAttribute("aria-pressed", String(root.dataset.theme === "dark"));
+
+      document.querySelectorAll(".copy").forEach((button) => {
+        button.addEventListener("click", async () => {
+          const code = button.parentElement.querySelector("code");
+          try {
+            await navigator.clipboard.writeText(code.textContent);
+            button.textContent = "copied";
+            setTimeout(() => { button.textContent = "copy"; }, 1200);
+          } catch { button.textContent = "select"; }
+        });
+      });
+
+      const topbar = document.querySelector(".topbar");
+      const navLinks = [...document.querySelectorAll(".nav a")];
+      const sections = navLinks.map((link) => document.querySelector(link.getAttribute("href")));
+      const updateChrome = () => {
+        topbar.classList.toggle("is-scrolled", window.scrollY > 24);
+        const marker = 120;
+        let active = 0;
+        sections.forEach((section, index) => {
+          if (section && section.getBoundingClientRect().top <= marker) active = index;
+        });
+        navLinks.forEach((link, index) => link.classList.toggle("is-active", index === active));
+      };
+      window.addEventListener("scroll", updateChrome, { passive: true });
+      window.addEventListener("resize", updateChrome);
+      updateChrome();
+    })();
+  </script>
+</body>
+</html>
