@@ -37,7 +37,7 @@ training target executes in this repository.
    multi-task completion) plus process rewards over planning,
    tool-selection, parameter-generation, execution-judgment and
    error-recovery steps; weights 0.5 / 0.5 with 0.1 per process step.
-3. **S2S post-training** - the same recipe on Qwen2.5-Omni / MiMo-Audio;
+3. **S2S post-training** - the same recipe on Qwen2.5-Omni;
    promotion gated against the cascade (`docs/model-selection.md`).
 
 ## Ablation rows (planned, not defaults)
@@ -51,11 +51,12 @@ training target executes in this repository.
 
 ## Public prior art
 
-The MiMo-V2.6 RL report ([arXiv:2610.11959](https://arxiv.org/abs/2610.11959))
-is cited where genuinely relevant: groupwise grading motivates per-step
-process rewards; multi-layer reward-hacking defense motivates our stacked
-gates; its async RL topology is a candidate, not our default - our sizing
-(`docs/distributed.md`) starts synchronous.
+Groupwise relative advantage (GRPO; Shao et al., arXiv:2402.03300, 2024)
+motivates per-step process rewards; the reward-hacking taxonomy (Amodei et al.,
+arXiv:1606.06565, 2016) motivates our stacked gates; verl's rollout/trainer
+decoupling (Sheng et al., arXiv:2409.19256, 2024) makes async server mode a
+candidate, not our default - our sizing (`docs/distributed.md`) starts
+synchronous.
 
 ## Honest gaps
 

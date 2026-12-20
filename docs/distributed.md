@@ -45,10 +45,9 @@ GPUs because tool verification, not the GPU, sets episode throughput.
 | agent GRPO step | 512 episodes x <=8 turns | sandbox p95 200 ms, 4 replicas | sandbox-bound |
 | TTS DPO | 50k pairs | 8x H100, 1 epoch | ~hours |
 
-The async RL topology in the MiMo-V2.6 report
-([arXiv:2610.11959](https://arxiv.org/abs/2610.11959)) - decoupled rollout
-and trainer with bounded policy lag - is a candidate once synchronous steps
-become sandbox-bound; it is not the default.
+Async rollout/trainer decoupling with bounded policy lag (verl async server
+mode; Sheng et al., arXiv:2409.19256, 2024) is a candidate once synchronous
+steps become sandbox-bound; it is not the default.
 
 ## Failure modes
 

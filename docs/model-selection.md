@@ -28,9 +28,16 @@ chunked streaming so first-audio latency stays inside the interaction budget.
 Preference tuning is SFT + DPO with UTMOS / NISQA as offline pair labelers
 (`docs/reward-design.md` explains why they are never an RL reward).
 
+Higgs Audio v3 (`bosonai/higgs-audio-v3-tts-4b`, Boson AI, Hugging Face model
+card, 2026) is a research/ablation candidate only: conversational expressiveness,
+zero-shot cloning and inline emotion/prosody tags are worth measuring against
+CosyVoice2, but the Boson Higgs Audio v3 Research and Non-Commercial License bars
+production use, so the production line stays CosyVoice2 (Apache-2.0).
+
 ## Third leg: end-to-end speech dialogue (S2S)
 
-Post-training on public bases Qwen2.5-Omni or MiMo-Audio. The S2S leg keeps
+Post-training on the public base Qwen2.5-Omni (Qwen Team, arXiv:2503.20215, 2025).
+The S2S leg keeps
 paralinguistic context (tone, hesitation, barge-in) that a cascaded
 ASR -> LLM -> TTS path discards. It is trained with the same agent GRPO
 recipe (`train/configs/grpo_agent.yaml`) and must beat the cascade on task

@@ -31,7 +31,7 @@
 2. **GRPO**（`grpo_agent.yaml`）- 轨迹级奖励（任务成功、多任务完成）加
    过程奖励，覆盖规划、工具选择、参数生成、执行判断、错误恢复五步；
    权重 0.5 / 0.5，过程每步 0.1。
-3. **S2S 后训练** - 同一配方落在 Qwen2.5-Omni / MiMo-Audio；晋升以级联为
+3. **S2S 后训练** - 同一配方落在 Qwen2.5-Omni；晋升以级联为
    门（`docs/model-selection.zh.md`）。
 
 ## 消融行（计划，非默认）
@@ -45,10 +45,11 @@
 
 ## 公开先行工作
 
-MiMo-V2.6 RL 报告（[arXiv:2610.11959](https://arxiv.org/abs/2610.11959)）
-只在真正相关处引用：分组评分支撑逐步过程奖励；多层 reward-hacking 防御
-支撑我们的叠加门；其异步 RL 拓扑是候选而非默认——我们的规模测算
-（`docs/distributed.zh.md`）从同步起步。
+组内相对优势（GRPO；Shao et al.，arXiv:2402.03300，2024）支撑逐步过程奖励；
+reward-hacking 分类（Amodei et al.，arXiv:1606.06565，2016）支撑我们的叠加门；
+verl 的 rollout/trainer 解耦（Sheng et al.，arXiv:2409.19256，2024）使异步
+server 模式成为候选而非默认——我们的规模测算（`docs/distributed.zh.md`）
+从同步起步。
 
 ## 诚实缺口
 

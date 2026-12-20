@@ -33,6 +33,13 @@
 DFlash / Distil-Whisper 草稿（公开，来自 Voxt）加速服务端层。启用前逐语言
 测接受率；低于盈亏点的草稿停用。
 
+## 仅研究的 TTS 候选
+
+Higgs Audio v3（`bosonai/higgs-audio-v3-tts-4b`）可用 SGLang-Omni 服务做消融：
+`sgl-omni serve --model-path bosonai/higgs-audio-v3-tts-4b`（cookbook
+`higgs_tts`）。Boson Higgs Audio v3 Research and Non-Commercial License 使其
+不得进入任何生产层；出货 TTS 线仍为 CosyVoice2（`docs/model-selection.zh.md`）。
+
 ## 生命周期与完整性
 
 - **10 分钟空闲卸载**：10 分钟无请求即卸载权重；下次请求懒加载，冷启动

@@ -2,10 +2,10 @@
 
 [English](README.md) | 中文
 
-**开源语音 Agent 生命周期管线：ASR、TTS 与端到端语音对话。**
+**语音 Agent 生命周期管线：ASR、TTS 与端到端语音对话。**
 
 VoiceAgent 把开放语音语料变成可信赖的座舱式语音助手：生命周期每个阶段都可由本仓库的
-脚本与配置复现，全开源技术栈，运维以 telemetry 为本。产品域是车内语音交互——座舱噪声、
+脚本与配置复现，运维以 telemetry 为本。产品域是车内语音交互——座舱噪声、
 barge-in 打断、多音区麦克风阵列、口音、多轮指代与歧义指令——按正常的硬性产品条件对待。
 
 data -> model -> training -> inference -> harness -> eval -> safety -> ops
@@ -13,7 +13,7 @@ data -> model -> training -> inference -> harness -> eval -> safety -> ops
 | 阶段 | 模块 | 技术栈 |
 |---|---|---|
 | 数据 | `data/` | Ray Data 音频漏斗（解码 -> 16 kHz 单声道 -> silero VAD -> 切分 -> 强制对齐 -> langID -> 去重 -> SNR 过滤 -> 版本化发布），逐源 license 审计门，数据闭环飞轮，合成三防 QC |
-| 模型 | `docs/model-selection.zh.md` | ASR：Qwen3-ASR 1.7B/0.6B、SenseVoice Small、MOSS-Transcribe-Diarize、Whisper-large-v3 教师；TTS：CosyVoice2；S2S：Qwen2.5-Omni / MiMo-Audio |
+| 模型 | `docs/model-selection.zh.md` | ASR：Qwen3-ASR 1.7B/0.6B、SenseVoice Small、MOSS-Transcribe-Diarize、Whisper-large-v3 教师；TTS：CosyVoice2（生产）、Higgs Audio v3（仅研究）；S2S：Qwen2.5-Omni |
 | 训练 | `train/configs/` | SFT + 拒绝采样；ASR GRPO `R = gate(langID)·(1−CER)`；TTS SFT+DPO（UTMOS/NISQA 仅作离线偏好标注）；agent GRPO 轨迹级 + 过程奖励 |
 | 推理 | `docs/inference-serving.zh.md` | SGLang-Omni MLX 端侧（Apple silicon）、vLLM / faster-whisper 服务端分层、流式部分提交、post-stop wait 一等指标 |
 | Harness | `harness/` | 带种子的座舱模拟器（噪声、barge-in、多音区）、工具调用沙盒、六段轨迹 schema、热词偏置、说话人分离 ≤ 8 人 |
@@ -56,11 +56,23 @@ OpenAI-compatible 客户端接入。
 
 ## 引用
 
-- MiMo-V2.6: Scaling Reinforcement Learning Towards Self-Improvement —
-  [arXiv:2610.11959](https://arxiv.org/abs/2610.11959)。公开 RL 报告，引用其分组评分、
-  多层 reward-hacking 防御与异步 RL 拓扑（`docs/reward-design.zh.md`、
-  `docs/distributed.zh.md`）。
-- Voxt — [sgl-project/sglang-omni](https://github.com/sgl-project/sglang-omni)。流式
+- Shao, Z., et al. "DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open
+  Language Models." arXiv:2402.03300 (2024)。组内相对优势（GRPO）支撑我们的门控组奖励
+  （`docs/reward-design.zh.md`）。
+- Amodei, D., et al. "Concrete Problems in AI Safety." arXiv:1606.06565 (2016)。
+  reward-hacking 分类支撑叠加防 hacking 门（`docs/reward-design.zh.md`）。
+- Sheng, G., et al. "HybridFlow: A Flexible and Efficient RLHF Framework."
+  arXiv:2409.19256 (2024)。verl 的 rollout/trainer 解耦；异步 server 模式是候选拓扑而非
+  默认（`docs/distributed.zh.md`）。
+- Du, Z., et al. "CosyVoice 2: Scalable Streaming Speech Synthesis with Large Language
+  Models." arXiv:2412.10117 (2024)。生产流式 TTS 线。
+- Qwen Team. "Qwen2.5-Omni Technical Report." arXiv:2503.20215 (2025)。公开 S2S 基座。
+- Boson AI. "Higgs Audio v3 TTS 4B." Hugging Face model card, 2026.
+  https://huggingface.co/bosonai/higgs-audio-v3-tts-4b。研究/消融 TTS 候选，受 Boson
+  Higgs Audio v3 Research and Non-Commercial License 约束；生产 TTS 仍为 CosyVoice2
+  （`docs/model-selection.zh.md`、`docs/inference-serving.zh.md`）。
+- SGLang Omni Team. "Voxt: streaming partial-commit speech-to-text." GitHub repository
+  sgl-project/sglang-omni, 2026. https://github.com/sgl-project/sglang-omni。流式
   部分提交的公开先行工作：4 分 46 秒听写上 post-stop wait 从 32.3s 降到 2.6s（方法见
   Voxt `docs/eval.md`），以及 DFlash / Distil-Whisper 投机草稿
   （`docs/inference-serving.zh.md`）。

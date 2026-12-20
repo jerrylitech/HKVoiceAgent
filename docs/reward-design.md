@@ -52,14 +52,18 @@ minimum margin and human audit. No TTS reward is computed at rollout time.
 5. Reward telemetry: every scored rollout emits its gate, CER and per-step
    scores; the kanban clusters suspiciously high-reward failures.
 
-## Public reference: MiMo-V2.6 RL report
+## Public references
 
-[arXiv:2610.11959](https://arxiv.org/abs/2610.11959) documents practices we
-align with at our smaller scale: **groupwise grading** (our per-step process
-rewards decompose the trajectory the same way), **multi-layer reward-hacking
-defense** (our stacked gates above), and async RL topology (candidate, see
-`docs/distributed.md`). Differences we keep: no reward renormalization, and
-synchronous rollout first.
+- Shao, Z., et al. "DeepSeekMath: Pushing the Limits of Mathematical Reasoning
+  in Open Language Models." arXiv:2402.03300 (2024). Groupwise relative
+  advantage: our per-step process rewards decompose the trajectory the same way.
+- Amodei, D., et al. "Concrete Problems in AI Safety." arXiv:1606.06565 (2016).
+  Reward hacking and negative side effects: our stacked gates above.
+- Sheng, G., et al. "HybridFlow: A Flexible and Efficient RLHF Framework."
+  arXiv:2409.19256 (2024). verl rollout/trainer decoupling; async topology is a
+  candidate (`docs/distributed.md`).
+
+Differences we keep: no reward renormalization, and synchronous rollout first.
 
 ## Honest gaps
 

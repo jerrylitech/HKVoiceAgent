@@ -38,6 +38,14 @@ DFlash / Distil-Whisper drafts (public, from Voxt) accelerate the server
 tier. Acceptance rate is measured per language before enabling; a draft
 below break-even is disabled.
 
+## Research-only TTS candidate
+
+Higgs Audio v3 (`bosonai/higgs-audio-v3-tts-4b`) can be served for ablations
+with SGLang-Omni: `sgl-omni serve --model-path bosonai/higgs-audio-v3-tts-4b`
+(cookbook `higgs_tts`). The Boson Higgs Audio v3 Research and Non-Commercial
+License keeps it out of every production tier; the shipped TTS line remains
+CosyVoice2 (`docs/model-selection.md`).
+
 ## Lifecycle and integrity
 
 - **10-min idle unload**: tiers unload weights after 10 minutes without

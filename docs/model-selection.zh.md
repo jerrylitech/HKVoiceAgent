@@ -25,9 +25,14 @@ CosyVoice2 做流式合成：zero-shot 说话人 prompt 仅来自已授权参考
 交互预算内。偏好调优为 SFT + DPO，UTMOS / NISQA 仅作离线配对标注
 （`docs/reward-design.zh.md` 解释为何绝不作 RL 奖励）。
 
+Higgs Audio v3（`bosonai/higgs-audio-v3-tts-4b`，Boson AI，Hugging Face model
+card，2026）仅作研究/消融候选：对话表现力、zero-shot 克隆与内联情绪/韵律标签
+值得与 CosyVoice2 对照测量，但 Boson Higgs Audio v3 Research and Non-Commercial
+License 禁止生产使用，故生产线仍为 CosyVoice2（Apache-2.0）。
+
 ## 第三腿：端到端语音对话（S2S）
 
-在公开基座 Qwen2.5-Omni 或 MiMo-Audio 上后训练。S2S 腿保留级联
+在公开基座 Qwen2.5-Omni（Qwen Team，arXiv:2503.20215，2025）上后训练。S2S 腿保留级联
 ASR -> LLM -> TTS 路径丢掉的副语言上下文（语气、迟疑、barge-in）。它与
 agent GRPO 配方共用训练（`train/configs/grpo_agent.yaml`），必须在任务
 成功率与 barge-in 恢复率上胜过级联才能替换任何级联层——这是诚实的门，

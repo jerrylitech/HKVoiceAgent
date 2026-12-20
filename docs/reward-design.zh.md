@@ -47,13 +47,18 @@ TTS 奖励。
 5. 奖励遥测：每条打分 rollout 发出其门、CER 与逐步分数；看板聚类
    高奖励失败的可疑样本。
 
-## 公开引用：MiMo-V2.6 RL 报告
+## 公开引用
 
-[arXiv:2610.11959](https://arxiv.org/abs/2610.11959) 记录了我们以小规模
-对齐的实践：**分组评分**（我们的逐步过程奖励以同样方式分解轨迹）、
-**多层 reward-hacking 防御**（上述叠加门）、异步 RL 拓扑（候选，见
-`docs/distributed.zh.md`）。我们保留的差异：不做奖励重归一化，先同步
-rollout。
+- Shao, Z., et al. "DeepSeekMath: Pushing the Limits of Mathematical Reasoning
+  in Open Language Models." arXiv:2402.03300 (2024)。组内相对优势：我们的
+  逐步过程奖励以同样方式分解轨迹。
+- Amodei, D., et al. "Concrete Problems in AI Safety." arXiv:1606.06565 (2016)。
+  reward hacking 与负面副作用：上述叠加门。
+- Sheng, G., et al. "HybridFlow: A Flexible and Efficient RLHF Framework."
+  arXiv:2409.19256 (2024)。verl 的 rollout/trainer 解耦；异步拓扑是候选
+  （`docs/distributed.zh.md`）。
+
+我们保留的差异：不做奖励重归一化，先同步 rollout。
 
 ## 诚实缺口
 

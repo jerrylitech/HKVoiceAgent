@@ -2,11 +2,11 @@
 
 English | [中文](README.zh.md)
 
-**Open-source lifecycle pipeline for voice agents: ASR, TTS and end-to-end speech dialogue.**
+**Lifecycle pipeline for voice agents: ASR, TTS and end-to-end speech dialogue.**
 
 VoiceAgent turns open speech corpora into a cockpit-style voice assistant you can trust:
-every lifecycle stage is reproducible from scripts and configs in this repository, on a
-fully open-source stack with telemetry-first operations. The product domain is in-vehicle
+every lifecycle stage is reproducible from scripts and configs in this repository, with
+telemetry-first operations. The product domain is in-vehicle
 voice interaction — cabin noise, barge-in, multi-zone mic arrays, accents, multi-turn
 reference and ambiguous commands — treated as ordinary hard product conditions.
 
@@ -15,7 +15,7 @@ data -> model -> training -> inference -> harness -> eval -> safety -> ops
 | Stage | Module | Stack |
 |---|---|---|
 | Data | `data/` | Ray Data audio funnel (decode -> 16 kHz mono -> silero VAD -> segment -> forced alignment -> langID -> dedup -> SNR filter -> versioned release), license-audit gate per source, closed flywheel, synthesis three-prevention QC |
-| Model | `docs/model-selection.md` | ASR: Qwen3-ASR 1.7B/0.6B, SenseVoice Small, MOSS-Transcribe-Diarize, Whisper-large-v3 teacher; TTS: CosyVoice2; S2S: Qwen2.5-Omni / MiMo-Audio |
+| Model | `docs/model-selection.md` | ASR: Qwen3-ASR 1.7B/0.6B, SenseVoice Small, MOSS-Transcribe-Diarize, Whisper-large-v3 teacher; TTS: CosyVoice2 (production), Higgs Audio v3 (research-only); S2S: Qwen2.5-Omni |
 | Training | `train/configs/` | SFT + rejection sampling; ASR GRPO `R = gate(langID)·(1−CER)`; TTS SFT+DPO (UTMOS/NISQA as offline labeler); agent GRPO with trajectory + process rewards |
 | Inference | `docs/inference-serving.md` | SGLang-Omni MLX on-device (Apple silicon), vLLM / faster-whisper server tiers, streaming partial commit, post-stop wait as a first-class metric |
 | Harness | `harness/` | seeded cockpit simulator (noise, barge-in, multi-zone), tool-calling sandbox, six-segment trajectory schema, hotword biasing, diarization ≤ 8 speakers |
@@ -60,11 +60,23 @@ added as ordinary OpenAI-compatible clients once an endpoint is actually served.
 
 ## References
 
-- MiMo-V2.6: Scaling Reinforcement Learning Towards Self-Improvement —
-  [arXiv:2610.11959](https://arxiv.org/abs/2610.11959). Public RL report cited for
-  groupwise grading, multi-layer reward-hacking defense and async RL topology
-  (`docs/reward-design.md`, `docs/distributed.md`).
-- Voxt — [sgl-project/sglang-omni](https://github.com/sgl-project/sglang-omni). Public
+- Shao, Z., et al. "DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open
+  Language Models." arXiv:2402.03300 (2024). Groupwise relative advantage (GRPO) behind
+  our gated group rewards (`docs/reward-design.md`).
+- Amodei, D., et al. "Concrete Problems in AI Safety." arXiv:1606.06565 (2016).
+  Reward-hacking taxonomy behind the stacked anti-hacking gates (`docs/reward-design.md`).
+- Sheng, G., et al. "HybridFlow: A Flexible and Efficient RLHF Framework."
+  arXiv:2409.19256 (2024). verl rollout/trainer decoupling; async server mode is a
+  candidate topology, not the default (`docs/distributed.md`).
+- Du, Z., et al. "CosyVoice 2: Scalable Streaming Speech Synthesis with Large Language
+  Models." arXiv:2412.10117 (2024). Production streaming TTS line.
+- Qwen Team. "Qwen2.5-Omni Technical Report." arXiv:2503.20215 (2025). Public S2S base.
+- Boson AI. "Higgs Audio v3 TTS 4B." Hugging Face model card, 2026.
+  https://huggingface.co/bosonai/higgs-audio-v3-tts-4b. Research/ablation TTS candidate
+  under the Boson Higgs Audio v3 Research and Non-Commercial License; production TTS
+  stays CosyVoice2 (`docs/model-selection.md`, `docs/inference-serving.md`).
+- SGLang Omni Team. "Voxt: streaming partial-commit speech-to-text." GitHub repository
+  sgl-project/sglang-omni, 2026. https://github.com/sgl-project/sglang-omni. Public
   prior art for streaming partial commit: post-stop wait 32.3s -> 2.6s on a 4m46s
   dictation (method in Voxt `docs/eval.md`), and DFlash / Distil-Whisper speculative
   drafts (`docs/inference-serving.md`).

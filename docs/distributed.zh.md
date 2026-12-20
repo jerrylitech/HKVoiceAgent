@@ -43,9 +43,9 @@ N x tool-sandbox 副本         服务：vLLM / faster-whisper 分层
 | agent GRPO 单步 | 512 episode x <=8 轮 | 沙盒 p95 200 ms，4 副本 | 沙盒受限 |
 | TTS DPO | 5 万配对 | 8x H100，1 epoch | 小时级 |
 
-MiMo-V2.6 报告（[arXiv:2610.11959](https://arxiv.org/abs/2610.11959)）的
-异步 RL 拓扑——rollout 与 trainer 解耦、policy lag 有界——在同步单步变为
-沙盒受限后是候选，不是默认。
+rollout 与 trainer 解耦、policy lag 有界的异步拓扑（verl 异步 server 模式；
+Sheng et al.，arXiv:2409.19256，2024）在同步单步变为沙盒受限后是候选，
+不是默认。
 
 ## 失败模式
 
