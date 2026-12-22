@@ -1,6 +1,11 @@
 import pytest
 
-from voiceagent.harness.cockpit_simulator import NOISE_PROFILES, ZONES, generate_episode
+from voiceagent.harness.cockpit_simulator import (
+    NOISE_PROFILES,
+    ZONES,
+    generate_episode,
+    simulate_trajectory,
+)
 
 
 def test_seeded_determinism():
@@ -36,3 +41,38 @@ def test_invalid_inputs_rejected():
         generate_episode(noise_profile="outer_space")
     with pytest.raises(ValueError):
         generate_episode(duration_s=1.0)
+
+
+def test_simulate_trajectory_deterministic_and_typed():
+    episode = generate_episode(seed=42, duration_s=60.0, noise_profile="city")
+    first = simulate_trajectory(episode).to_dict()
+    second = simulate_trajectory(episode).to_dict()
+    assert first == second
+    trajectory = simulate_trajectory(episode)
+    kinds = [action.kind for action in trajectory.actions]
+    assert "planning" in kinds
+    assert set(kinds) <= {
+        "planning",
+        "tool_selection",
+        "parameter_generation",
+        "execution_judgment",
+        "error_recovery",
+    }
+    assert trajectory.outcome is not None
+    assert trajectory.context.snr_db == episode.snr_db
+    assert all(item.ok for item in trajectory.feedback) == trajectory.outcome.success
+
+
+def test_simulate_trajectory_failure_paths_consistent():
+    # scan seeds to find both a success and a recovered/failed episode
+    saw_success = saw_failure = False
+    for seed in range(30):
+        trajectory = simulate_trajectory(generate_episode(seed=seed, duration_s=30.0))
+        assert trajectory.outcome is not None
+        if trajectory.outcome.success:
+            saw_success = True
+        else:
+            saw_failure = True
+            # failed episode always has a failing tool feedback
+            assert any(not item.ok for item in trajectory.feedback)
+    assert saw_success and saw_failure

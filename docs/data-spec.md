@@ -32,7 +32,8 @@ WenetSpeech audio terms are reviewed per clip source before its gate flips.
 
 ## Closed data flywheel
 
-`voiceagent/data/online_log_feedback_loop.py` (dry-run) prints the loop:
+`voiceagent/data/online_log_feedback_loop.py` processes the loop end to end
+(`--dry-run` prints the stage graph):
 
 online logs -> trajectory restore -> failure attribution -> quality-tiered
 filtering -> training -> eval -> canary release -> back to online logs.

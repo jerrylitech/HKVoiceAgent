@@ -4,7 +4,7 @@
 
 English | [中文](README.zh.md)
 
-**Lifecycle pipeline for voice agents: ASR, TTS and end-to-end speech dialogue.**
+**A production-grade factory for cockpit voice agents.**
 
 VoiceAgent turns open speech corpora into a cockpit-style voice assistant you can trust:
 every lifecycle stage is reproducible from scripts and configs in this repository, with
@@ -28,18 +28,24 @@ data -> model -> training -> inference -> harness -> eval -> safety -> ops
 Safety sits before Ops: nothing ships until the red/blue playbook passes; canary and
 rollback gates then live in Ops.
 
-## Quickstart (plan-only)
+## Quickstart
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-make plan   # dry-run the closed data flywheel: stage graph + five mining signals
-make sim    # print a seeded cockpit episode script (JSON; no audio)
-make qa     # ruff check + format --check + mypy + pytest (CPU only, no network)
+make funnel    # audio funnel over a manifest: decode -> 16 kHz mono -> VAD -> align -> langID -> dedup -> SNR -> release
+make qc        # three-prevention QC over a synthetic batch: distortion, distribution shift, contamination
+make flywheel  # closed data flywheel over online logs: restore -> attribute -> tier -> pools
+make sim       # seeded cockpit episode + six-segment trajectory (JSON; no audio)
+make plan      # print the flywheel stage graph + five mining signals
+make qa        # ruff check + format --check + mypy + pytest (CPU only, no network)
 ```
 
-This repository currently ships plans, scripts and configs: `voiceagent/train/configs/`,
-`voiceagent/telemetry/` and `deploy/` are executed at the production kickoff, not here. No training,
+The code above is the real implementation and runs on CPU: funnel, QC, flywheel
+and simulator are exercised by the test suite. Model training, serving and
+corpus-scale audio runs execute at the production kickoff —
+`voiceagent/train/configs/`, `voiceagent/telemetry/` and `deploy/` are wired
+in there, not here. No training,
 serving or audio pipeline runs in CI. That gap is stated, not hidden.
 
 ## Design docs

@@ -1,13 +1,29 @@
-"""Closed data flywheel: plan script, dry-run only. No network, no audio, no training.
+"""Closed data flywheel: restore -> attribute -> tier -> pools, over real log rows.
 
-Prints the stage graph of the online-log -> training -> canary loop and the
-five mining signal classes (docs/data-spec.md, docs/ops-runbook.md). Executing
-the loop is a production plan step; this repository ships the contract only.
+Reads online session logs (JSONL), restores six-segment trajectories
+(voiceagent.harness.trajectory_schema), attributes each failure to one of
+five step kinds, tiers samples gold / silver / bronze and writes the training
+pool plus a quarantine list. `--dry-run` prints the stage graph instead.
+PII is desensitized upstream; a desensitization failure halts ingestion
+(docs/safety-playbook.md). Nothing trains here: pools are inputs to the
+configs in voiceagent/train/.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
+import pathlib
+
+from voiceagent.harness.trajectory_schema import (
+    AgentAction,
+    Context,
+    Correction,
+    Outcome,
+    Task,
+    ToolFeedback,
+    Trajectory,
+)
 
 # Ordered loop: the last stage feeds back into the first.
 STAGES = [
@@ -46,7 +62,7 @@ def build_plan() -> dict:
 
 
 def print_plan() -> None:
-    print("VoiceAgent data flywheel (dry-run; plan-only, nothing executed)")
+    print("VoiceAgent data flywheel (dry-run plan view)")
     print()
     for index, (name, description) in enumerate(STAGES, start=1):
         print(f"  {index}. {name}: {description}")
@@ -59,24 +75,125 @@ def print_plan() -> None:
     print("Quality tiers:")
     for tier, rule in QUALITY_TIERS.items():
         print(f"  - {tier}: {rule}")
-    print()
-    print(
-        "Synthetic / augmented pools additionally pass voiceagent/data/synthetic_audio_quality_checks.py three preventions."
+
+
+def restore_trajectory(log_row: dict) -> Trajectory:
+    """Rebuild the six-segment trajectory from one desensitized log row."""
+    task = Task(
+        task_id=log_row["task_id"],
+        instruction=log_row.get("instruction", ""),
+        language=log_row.get("language", "en"),
+        expected_slots=log_row.get("expected_slots", {}),
     )
+    context = Context(
+        session_id=log_row.get("session_id", ""),
+        zone=log_row.get("zone", "driver"),
+        noise_profile=log_row.get("noise_profile", "idle"),
+        snr_db=float(log_row.get("snr_db", 0.0)),
+        history=list(log_row.get("history", [])),
+    )
+    actions = [AgentAction(**step) for step in log_row.get("actions", [])]
+    feedback = [ToolFeedback(**item) for item in log_row.get("feedback", [])]
+    corrections = [Correction(**item) for item in log_row.get("corrections", [])]
+    outcome_row = log_row.get("outcome") or {}
+    outcome = Outcome(
+        success=bool(outcome_row.get("success", log_row.get("success", False))),
+        tasks_completed=int(outcome_row.get("tasks_completed", 1)),
+        barge_in_recovered=bool(outcome_row.get("barge_in_recovered", True)),
+        post_stop_wait_s=float(outcome_row.get("post_stop_wait_s", 0.0)),
+        notes=str(outcome_row.get("notes", "")),
+    )
+    return Trajectory(
+        task=task,
+        context=context,
+        actions=actions,
+        feedback=feedback,
+        corrections=corrections,
+        outcome=outcome,
+    )
+
+
+def attribute_failure(trajectory: Trajectory) -> tuple[str | None, str]:
+    """Label the failing step kind; (None, evidence) when the episode succeeded.
+
+    First failing tool feedback wins; otherwise a user correction names the
+    step; otherwise an unexplained failure falls back to planning.
+    """
+    if trajectory.outcome is not None and trajectory.outcome.success:
+        return None, "success"
+    failed_steps = {item.step: item for item in trajectory.feedback if not item.ok}
+    if failed_steps:
+        for action in trajectory.actions:
+            if action.step in failed_steps:
+                return action.kind, f"tool {failed_steps[action.step].tool_name} failed"
+    if trajectory.corrections:
+        corrected = trajectory.corrections[0]
+        kinds = [a.kind for a in trajectory.actions if a.step == corrected.step]
+        return (
+            kinds[0] if kinds else "planning"
+        ), f"correction: {corrected.note or corrected.after}"
+    return "planning", "unexplained: no tool failure or correction explains the outcome"
+
+
+def tier_sample(trajectory: Trajectory, kind: str | None, evidence: str = "") -> str:
+    """gold: engineer-reviewed; silver: consistent signals; bronze: ambiguous.
+
+    Clean successes and failures with step evidence are consistent (silver).
+    Only an outcome no signal explains is ambiguous (bronze, quarantined).
+    """
+    if any(c.source == "engineer" for c in trajectory.corrections):
+        return "gold"
+    return "bronze" if evidence.startswith("unexplained") else "silver"
+
+
+def process_logs(rows: list[dict]) -> dict:
+    """Restore, attribute and tier every log row; returns pools + attribution report."""
+    pools: dict[str, list[str]] = {"gold": [], "silver": [], "bronze": []}
+    attributions: dict[str, dict] = {}
+    for row in rows:
+        trajectory = restore_trajectory(row)
+        kind, evidence = attribute_failure(trajectory)
+        tier = tier_sample(trajectory, kind, evidence)
+        pools[tier].append(trajectory.task.task_id)
+        attributions[trajectory.task.task_id] = {
+            "kind": kind,
+            "evidence": evidence,
+            "tier": tier,
+            "success": bool(trajectory.outcome and trajectory.outcome.success),
+        }
+    return {
+        "pools": pools,
+        "attributions": attributions,
+        "counts": {name: len(ids) for name, ids in pools.items()},
+    }
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Dry-run the closed data flywheel plan.")
-    parser.add_argument("--dry-run", action="store_true", default=True)
-    parser.add_argument(
-        "--execute",
-        action="store_true",
-        help="not implemented: this repository is plan-only",
-    )
+    parser = argparse.ArgumentParser(description="Run the closed data flywheel over online logs.")
+    parser.add_argument("--logs", default="", help="online session logs (JSONL)")
+    parser.add_argument("--out", default="", help="output directory for tiered pools")
+    parser.add_argument("--dry-run", action="store_true", help="print the stage graph only")
     args = parser.parse_args()
-    if args.execute:
-        raise SystemExit("plan-only repository: execution lands with the production kickoff")
-    print_plan()
+    if args.dry_run or not args.logs:
+        print_plan()
+        return
+    rows = [
+        json.loads(line)
+        for line in pathlib.Path(args.logs).read_text().splitlines()
+        if line.strip()
+    ]
+    report = process_logs(rows)
+    if args.out:
+        out = pathlib.Path(args.out)
+        out.mkdir(parents=True, exist_ok=True)
+        for tier, task_ids in report["pools"].items():
+            (out / f"pool-{tier}.jsonl").write_text(
+                "".join(json.dumps({"task_id": tid, "tier": tier}) + "\n" for tid in task_ids)
+            )
+        (out / "attribution-report.json").write_text(
+            json.dumps(report, indent=2, ensure_ascii=False)
+        )
+    print(json.dumps(report["counts"], indent=2))
 
 
 if __name__ == "__main__":

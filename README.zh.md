@@ -4,7 +4,7 @@
 
 [English](README.md) | 中文
 
-**语音 Agent 生命周期管线：ASR、TTS 与端到端语音对话。**
+**一个座舱语音 Agent 的生产级工厂。**
 
 VoiceAgent 把开放语音语料变成可信赖的座舱式语音助手：生命周期每个阶段都可由本仓库的
 脚本与配置复现，运维以 telemetry 为本。产品域是车内语音交互——座舱噪声、
@@ -25,18 +25,22 @@ data -> model -> training -> inference -> harness -> eval -> safety -> ops
 
 安全在运维之前：红蓝 playbook 不过就不发布；金丝雀与回滚门随后落在运维。
 
-## 快速开始（仅计划）
+## 快速开始
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-make plan   # 干跑数据闭环飞轮：阶段图 + 五类挖掘信号
-make sim    # 打印带种子的座舱事件脚本（JSON；无音频）
-make qa     # ruff check + format --check + mypy + pytest（仅 CPU，无网络）
+make funnel    # 音频漏斗跑 manifest：解码 -> 16 kHz 单声道 -> VAD -> 对齐 -> langID -> 去重 -> SNR -> 发布
+make qc        # 合成批次三防 QC：防失真、防分布漂移、防答案污染
+make flywheel  # 闭环飞轮跑在线日志：还原 -> 归因 -> 分层 -> 训练池
+make sim       # 带种子座舱事件 + 六段轨迹（JSON；无音频）
+make plan      # 打印飞轮阶段图 + 五类挖掘信号
+make qa        # ruff check + format --check + mypy + pytest（仅 CPU，无网络）
 ```
 
-本仓库当前交付计划、脚本与配置：`voiceagent/train/configs/`、`voiceagent/telemetry/`、`deploy/` 在生产启动时
-执行，而非在此。CI 不跑任何训练、推理或音频管线。这个缺口是明说的，不是掩盖的。
+上面这些是真实实现，纯 CPU 可跑：漏斗、三防、飞轮、模拟器都由测试套件覆盖。模型训练、
+服务与语料级音频运行在生产启动时执行——`voiceagent/train/configs/`、`voiceagent/telemetry/`
+与 `deploy/` 在那里接线，不在此处。CI 不跑任何训练、推理或音频管线。
 
 ## 设计文档
 

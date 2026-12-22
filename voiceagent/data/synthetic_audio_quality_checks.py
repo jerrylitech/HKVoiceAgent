@@ -1,13 +1,17 @@
 """Three-prevention QC gates for synthetic / augmented speech data.
 
 Anti-distortion, anti-distribution-shift, anti-answer-contamination. Pure
-python so the same gates run in CI and inside the Ray Data funnel
-(docs/data-spec.md). Every gate returns (ok, detail) and never touches audio.
+python so the same gates run standalone (`--batch`), in CI and inside the
+future Ray Data funnel (docs/data-spec.md). Every gate returns (ok, detail)
+and never touches audio. A failing sample is quarantined, never silently kept.
 """
 
 from __future__ import annotations
 
+import argparse
+import json
 import math
+import pathlib
 from collections import Counter
 
 
@@ -125,3 +129,73 @@ def check_answer_contamination(
         eval_grams |= _ngrams(eval_units, n)
     overlap = len(synth_grams & eval_grams) / len(synth_grams)
     return overlap <= max_overlap, overlap
+
+
+def run_batch(
+    rows: list[dict],
+    eval_texts: list[str],
+    reference_lengths_s: list[float],
+    reference_langs: list[str],
+) -> list[dict]:
+    """Run all three preventions per manifest row: {"reference", "synth", "duration_s", "lang"}."""
+    results = []
+    batch_lengths = [float(row["duration_s"]) for row in rows]
+    batch_langs = [row["lang"] for row in rows]
+    shift_ok, shift_detail = check_distribution_shift(
+        batch_lengths, reference_lengths_s, batch_langs, reference_langs
+    )
+    for row in rows:
+        distortion_ok, distortion_detail = check_distortion(row["reference"], row["synth"])
+        clean_ok, clean_detail = check_answer_contamination(row["synth"], eval_texts)
+        results.append(
+            {
+                "id": row.get("id", ""),
+                "ok": distortion_ok and clean_ok and shift_ok,
+                "anti_distortion": distortion_detail,
+                "anti_contamination": clean_detail,
+                "anti_shift": shift_detail if not shift_ok else "ok",
+            }
+        )
+    return results
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Gate a synthetic / augmented batch (JSONL in).")
+    parser.add_argument(
+        "--batch", required=True, help="rows: id, reference, synth, duration_s, lang"
+    )
+    parser.add_argument("--eval-pool", default="", help="eval texts (JSONL: {text: ...})")
+    parser.add_argument("--reference", default="", help="released pool (JSONL: duration_s, lang)")
+    args = parser.parse_args()
+    rows = [
+        json.loads(line)
+        for line in pathlib.Path(args.batch).read_text().splitlines()
+        if line.strip()
+    ]
+    eval_texts = []
+    if args.eval_pool:
+        eval_texts = [
+            json.loads(line)["text"]
+            for line in pathlib.Path(args.eval_pool).read_text().splitlines()
+            if line.strip()
+        ]
+    ref_lengths, ref_langs = [], []
+    if args.reference:
+        for line in pathlib.Path(args.reference).read_text().splitlines():
+            if line.strip():
+                row = json.loads(line)
+                ref_lengths.append(float(row["duration_s"]))
+                ref_langs.append(row["lang"])
+    else:
+        ref_lengths = [float(row["duration_s"]) for row in rows]
+        ref_langs = [row["lang"] for row in rows]
+    results = run_batch(rows, eval_texts, ref_lengths, ref_langs)
+    kept = sum(1 for item in results if item["ok"])
+    print(json.dumps({"kept": kept, "quarantined": len(results) - kept}, indent=2))
+    for item in results:
+        if not item["ok"]:
+            print(json.dumps(item, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

@@ -13,9 +13,9 @@ pip install -e ".[dev]"
 make qa          # CPU-only checks: lint, format, types, unit tests
 ```
 
-No GPU, network or audio is needed for the checks. This repository is plan-only:
-contracts, scripts and configs ship here; training and serving execute at the
-production kickoff, never in CI.
+No GPU, network or audio is needed for the checks. Implementation and contracts
+ship here; model training and serving execute at the production kickoff,
+never in CI.
 
 ## Conventions
 

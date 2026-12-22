@@ -29,7 +29,7 @@ manifest 与派生特征。WenetSpeech 音频条款需按片段来源逐一审�
 
 ## 数据闭环飞轮
 
-`voiceagent/data/online_log_feedback_loop.py`（干跑）打印闭环：
+`voiceagent/data/online_log_feedback_loop.py` 端到端处理闭环（`--dry-run` 打印阶段图）：
 
 在线日志 -> 轨迹还原 -> 失败归因 -> 质量分层过滤 -> 训练 -> 评测 ->
 金丝雀发布 -> 回到在线日志。
