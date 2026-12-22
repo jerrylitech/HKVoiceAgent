@@ -24,7 +24,7 @@ actor_rollout_ref:
     gpu_memory_utilization: 0.6
     tensor_model_parallel_size: 2
     agent:
-      loop: harness.agent_loop:run_episode   # lands with the training kickoff
+      loop: voiceagent.harness.agent_loop:run_episode   # lands with the training kickoff
       max_turns: 8
       sandbox: deploy/sandbox/compose.yml
   ref:
@@ -35,7 +35,7 @@ algorithm:
     kl_coef: 0.001
 reward:
   custom_reward_function:
-    path: train/reward_agent.py
+    path: voiceagent/train/reward_agent.py
     name: compute_reward
   weights:
     trajectory: 0.5                   # task success + multi-task completion

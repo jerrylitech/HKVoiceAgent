@@ -5,7 +5,7 @@
 harness 让语音 Agent 行为可复现：带种子的座舱模拟器、工具调用沙盒，以及
 在线日志、RL rollout 与评测共用的一份轨迹 schema。
 
-## 座舱模拟器（`harness/cockpit_sim.py`）
+## 座舱模拟器（`voiceagent/harness/cockpit_simulator.py`）
 
 纯 python、无音频：产出事件脚本，音频渲染器（计划步骤）随后转为波形。
 
@@ -24,7 +24,7 @@ tool-call / return API：空调、导航、媒体、电话、车控。给定 epi
 调用确定；超时与错误注入可编排，让错误恢复步骤拿到真实训练信号。副本
 独立于 GPU 扩缩。
 
-## 轨迹 schema（`harness/schema.py`）
+## 轨迹 schema（`voiceagent/harness/trajectory_schema.py`）
 
 六段：**task - context - agent actions - tool feedback - 用户/工程师纠正 -
 outcome**。action 带五类之一（planning、tool_selection、

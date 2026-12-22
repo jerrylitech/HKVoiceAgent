@@ -8,8 +8,8 @@ counter, and the flywheel is an operated loop with an owner, not a diagram.
 ## Stack
 
 OpenTelemetry traces -> trace store (Parquet); Prometheus counters /
-histograms (`telemetry/prometheus.yml`); Grafana dashboards; Alertmanager
-routes (`telemetry/alerts.yml`). Pushgateway receives training-side metrics.
+histograms (`voiceagent/telemetry/prometheus.yml`); Grafana dashboards; Alertmanager
+routes (`voiceagent/telemetry/alerts.yml`). Pushgateway receives training-side metrics.
 
 ## SLOs (initial targets, plan values)
 

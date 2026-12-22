@@ -26,7 +26,7 @@ R_process = 0.1 * (planning + tool_selection + parameter_generation
                    + execution_judgment + error_recovery)
 ```
 
-- 轨迹级：任务成功与多任务完成，来自六段 outcome（`harness/schema.py`）。
+- 轨迹级：任务成功与多任务完成，来自六段 outcome（`voiceagent/harness/trajectory_schema.py`）。
 - 过程级：每类步骤对照沙盒判定与还原参考轨迹评分；信用分配逐步进行，
   不是一个标量抹平整段 episode。
 - 任务失败把 R 封顶在任何成功任务之下：过程分买不到成功，barge-in 加分
@@ -43,7 +43,7 @@ TTS 奖励。
 1. 打分前的阶段门（decode / align / langID）。
 2. 语言门清零错语流利度。
 3. 过程奖励封顶在任务成功之下。
-4. 每个训练池做评测集污染检查（`data/synth_qc.py`）。
+4. 每个训练池做评测集污染检查（`voiceagent/data/synthetic_audio_quality_checks.py`）。
 5. 奖励遥测：每条打分 rollout 发出其门、CER 与逐步分数；看板聚类
    高奖励失败的可疑样本。
 

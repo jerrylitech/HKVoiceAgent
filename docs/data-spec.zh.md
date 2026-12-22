@@ -23,13 +23,13 @@ VoiceAgent 由两套数据系统供给：开放语料音频漏斗与在线日志
 
 ## license 审计门
 
-`data/sources.yaml` 列出每个准入语料的 license、状态与用途。
+`voiceagent/data/sources.yaml` 列出每个准入语料的 license、状态与用途。
 `license_status: pending` 的来源绝不进入发布。原始音频不再分发；发布只含
 manifest 与派生特征。WenetSpeech 音频条款需按片段来源逐一审查后才翻门。
 
 ## 数据闭环飞轮
 
-`data/flywheel.py`（干跑）打印闭环：
+`voiceagent/data/online_log_feedback_loop.py`（干跑）打印闭环：
 
 在线日志 -> 轨迹还原 -> 失败归因 -> 质量分层过滤 -> 训练 -> 评测 ->
 金丝雀发布 -> 回到在线日志。
@@ -42,7 +42,7 @@ manifest 与派生特征。WenetSpeech 音频条款需按片段来源逐一审�
 
 ## 合成 QC：三防
 
-`data/synth_qc.py` 对每个合成 / 增广批次设门：
+`voiceagent/data/synthetic_audio_quality_checks.py` 对每个合成 / 增广批次设门：
 
 | 防 | 检查 | 界限 |
 |---|---|---|
@@ -59,7 +59,7 @@ manifest 与派生特征。WenetSpeech 音频条款需按片段来源逐一审�
 一行 manifest：`id`、`source`、`audio_path`、`duration_s`、`sample_rate`、
 `lang`、`transcript`、`alignment`（词级时间戳）、`snr_db`、`zone`、
 `noise_profile`、`license_ref`、`release_version`。轨迹池改用
-`harness/schema.py`。SFT / RL 视图由发布生成，绝不手改。
+`voiceagent/harness/trajectory_schema.py`。SFT / RL 视图由发布生成，绝不手改。
 
 ## 诚实缺口
 

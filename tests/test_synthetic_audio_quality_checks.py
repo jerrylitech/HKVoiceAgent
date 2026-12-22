@@ -1,4 +1,4 @@
-from data.synth_qc import (
+from voiceagent.data.synthetic_audio_quality_checks import (
     check_answer_contamination,
     check_distortion,
     check_distribution_shift,

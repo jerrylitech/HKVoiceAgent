@@ -2,7 +2,7 @@
 
 > 中文版: [training-objectives.zh.md](training-objectives.zh.md)
 
-One ladder per leg, all on verl / ms-swift-style configs under `train/configs/`.
+One ladder per leg, all on verl / ms-swift-style configs under `voiceagent/train/configs/`.
 Configs are plan artifacts: exact trainer keys are pinned at kickoff, and no
 training target executes in this repository.
 

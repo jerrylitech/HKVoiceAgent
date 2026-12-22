@@ -31,7 +31,7 @@ algorithm:
 reward:
   # reward module lands with the training kickoff; contract pinned here
   custom_reward_function:
-    path: train/reward_asr.py
+    path: voiceagent/train/reward_asr.py
     name: compute_reward
   weights:
     langid_gate: 1.0        # hard gate: wrong language => R = 0

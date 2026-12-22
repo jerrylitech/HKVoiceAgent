@@ -1,25 +1,29 @@
 PY ?= python3
 
-.PHONY: qa lint format test plan sim
+.PHONY: qa lint format test typecheck plan sim
 
 qa: lint
-	ruff format --check .
+	$(PY) -m ruff format --check .
+	$(PY) -m mypy
 	$(PY) -m pytest -q
 
 lint:
-	ruff check .
+	$(PY) -m ruff check .
 
 format:
-	ruff format .
+	$(PY) -m ruff format .
 
 test:
 	$(PY) -m pytest -q
 
+typecheck:
+	$(PY) -m mypy
+
 plan:
-	$(PY) -m data.flywheel --dry-run
+	$(PY) -m voiceagent.data.online_log_feedback_loop --dry-run
 
 sim:
-	$(PY) -m harness.cockpit_sim --seed 42 --duration 60 --profile highway
+	$(PY) -m voiceagent.harness.cockpit_simulator --seed 42 --duration 60 --profile highway
 
-# No training / serving targets execute in this repository: train/configs/,
-# telemetry/ and deploy/ are plan artifacts (docs/distributed.md).
+# No training / serving targets execute in this repository: voiceagent/train/configs/,
+# voiceagent/telemetry/ and deploy/ are plan artifacts (docs/distributed.md).

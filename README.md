@@ -1,5 +1,7 @@
 # VoiceAgent
 
+[![CI](https://github.com/jerrylitech/VoiceAgent/actions/workflows/ci.yml/badge.svg)](https://github.com/jerrylitech/VoiceAgent/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/downloads/)
+
 English | [中文](README.zh.md)
 
 **Lifecycle pipeline for voice agents: ASR, TTS and end-to-end speech dialogue.**
@@ -14,14 +16,14 @@ data -> model -> training -> inference -> harness -> eval -> safety -> ops
 
 | Stage | Module | Stack |
 |---|---|---|
-| Data | `data/` | Ray Data audio funnel (decode -> 16 kHz mono -> silero VAD -> segment -> forced alignment -> langID -> dedup -> SNR filter -> versioned release), license-audit gate per source, closed flywheel, synthesis three-prevention QC |
+| Data | `voiceagent/data/` | Ray Data audio funnel (decode -> 16 kHz mono -> silero VAD -> segment -> forced alignment -> langID -> dedup -> SNR filter -> versioned release), license-audit gate per source, closed flywheel, synthesis three-prevention QC |
 | Model | `docs/model-selection.md` | ASR: Qwen3-ASR 1.7B/0.6B, SenseVoice Small, MOSS-Transcribe-Diarize, Whisper-large-v3 teacher; TTS: CosyVoice2 (production), Higgs Audio v3 (research-only); S2S: Qwen2.5-Omni |
-| Training | `train/configs/` | SFT + rejection sampling; ASR GRPO `R = gate(langID)·(1−CER)`; TTS SFT+DPO (UTMOS/NISQA as offline labeler); agent GRPO with trajectory + process rewards |
+| Training | `voiceagent/train/configs/` | SFT + rejection sampling; ASR GRPO `R = gate(langID)·(1−CER)`; TTS SFT+DPO (UTMOS/NISQA as offline labeler); agent GRPO with trajectory + process rewards |
 | Inference | `docs/inference-serving.md` | SGLang-Omni MLX on-device (Apple silicon), vLLM / faster-whisper server tiers, streaming partial commit, post-stop wait as a first-class metric |
-| Harness | `harness/` | seeded cockpit simulator (noise, barge-in, multi-zone), tool-calling sandbox, six-segment trajectory schema, hotword biasing, diarization ≤ 8 speakers |
-| Eval | `eval/` | WER/CER/SEAME/MER, UTMOS/DNSMOS/NISQA/seed-tts-eval, RTF, task success, tool-call accuracy, barge-in recovery, post-stop wait, contamination checks |
+| Harness | `voiceagent/harness/` | seeded cockpit simulator (noise, barge-in, multi-zone), tool-calling sandbox, six-segment trajectory schema, hotword biasing, diarization ≤ 8 speakers |
+| Eval | `voiceagent/eval/` | WER/CER/SEAME/MER, UTMOS/DNSMOS/NISQA/seed-tts-eval, RTF, task success, tool-call accuracy, barge-in recovery, post-stop wait, contamination checks |
 | Safety | `docs/safety-playbook.md` | pre-release red/blue gates: voice-clone consent, deepfake misuse, audio prompt injection, PII desensitization, watermark checks; local-first privacy |
-| Ops | `telemetry/`, `deploy/` | OpenTelemetry, Prometheus, Grafana, SLOs, canary + rollback gates, flywheel operations, bad-case kanban |
+| Ops | `voiceagent/telemetry/`, `deploy/` | OpenTelemetry, Prometheus, Grafana, SLOs, canary + rollback gates, flywheel operations, bad-case kanban |
 
 Safety sits before Ops: nothing ships until the red/blue playbook passes; canary and
 rollback gates then live in Ops.
@@ -29,13 +31,15 @@ rollback gates then live in Ops.
 ## Quickstart (plan-only)
 
 ```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
 make plan   # dry-run the closed data flywheel: stage graph + five mining signals
 make sim    # print a seeded cockpit episode script (JSON; no audio)
-make qa     # ruff check + ruff format --check + pytest (CPU only, no network)
+make qa     # ruff check + format --check + mypy + pytest (CPU only, no network)
 ```
 
-This repository currently ships plans, scripts and configs: `train/configs/`,
-`telemetry/` and `deploy/` are executed at the production kickoff, not here. No training,
+This repository currently ships plans, scripts and configs: `voiceagent/train/configs/`,
+`voiceagent/telemetry/` and `deploy/` are executed at the production kickoff, not here. No training,
 serving or audio pipeline runs in CI. That gap is stated, not hidden.
 
 ## Design docs
@@ -80,3 +84,8 @@ added as ordinary OpenAI-compatible clients once an endpoint is actually served.
   prior art for streaming partial commit: post-stop wait 32.3s -> 2.6s on a 4m46s
   dictation (method in Voxt `docs/eval.md`), and DFlash / Distil-Whisper speculative
   drafts (`docs/inference-serving.md`).
+
+## License
+
+MIT - see [LICENSE](LICENSE). Referenced model weights keep their own licenses
+(see `docs/model-selection.md`).

@@ -1,6 +1,6 @@
 import pytest
 
-from harness.cockpit_sim import NOISE_PROFILES, ZONES, generate_episode
+from voiceagent.harness.cockpit_simulator import NOISE_PROFILES, ZONES, generate_episode
 
 
 def test_seeded_determinism():

@@ -1,5 +1,7 @@
 # VoiceAgent
 
+[![CI](https://github.com/jerrylitech/VoiceAgent/actions/workflows/ci.yml/badge.svg)](https://github.com/jerrylitech/VoiceAgent/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/downloads/)
+
 [English](README.md) | 中文
 
 **语音 Agent 生命周期管线：ASR、TTS 与端到端语音对话。**
@@ -12,26 +14,28 @@ data -> model -> training -> inference -> harness -> eval -> safety -> ops
 
 | 阶段 | 模块 | 技术栈 |
 |---|---|---|
-| 数据 | `data/` | Ray Data 音频漏斗（解码 -> 16 kHz 单声道 -> silero VAD -> 切分 -> 强制对齐 -> langID -> 去重 -> SNR 过滤 -> 版本化发布），逐源 license 审计门，数据闭环飞轮，合成三防 QC |
+| 数据 | `voiceagent/data/` | Ray Data 音频漏斗（解码 -> 16 kHz 单声道 -> silero VAD -> 切分 -> 强制对齐 -> langID -> 去重 -> SNR 过滤 -> 版本化发布），逐源 license 审计门，数据闭环飞轮，合成三防 QC |
 | 模型 | `docs/model-selection.zh.md` | ASR：Qwen3-ASR 1.7B/0.6B、SenseVoice Small、MOSS-Transcribe-Diarize、Whisper-large-v3 教师；TTS：CosyVoice2（生产）、Higgs Audio v3（仅研究）；S2S：Qwen2.5-Omni |
-| 训练 | `train/configs/` | SFT + 拒绝采样；ASR GRPO `R = gate(langID)·(1−CER)`；TTS SFT+DPO（UTMOS/NISQA 仅作离线偏好标注）；agent GRPO 轨迹级 + 过程奖励 |
+| 训练 | `voiceagent/train/configs/` | SFT + 拒绝采样；ASR GRPO `R = gate(langID)·(1−CER)`；TTS SFT+DPO（UTMOS/NISQA 仅作离线偏好标注）；agent GRPO 轨迹级 + 过程奖励 |
 | 推理 | `docs/inference-serving.zh.md` | SGLang-Omni MLX 端侧（Apple silicon）、vLLM / faster-whisper 服务端分层、流式部分提交、post-stop wait 一等指标 |
-| Harness | `harness/` | 带种子的座舱模拟器（噪声、barge-in、多音区）、工具调用沙盒、六段轨迹 schema、热词偏置、说话人分离 ≤ 8 人 |
-| 评测 | `eval/` | WER/CER/SEAME/MER、UTMOS/DNSMOS/NISQA/seed-tts-eval、RTF、任务成功率、工具调用准确率、barge-in 恢复率、post-stop wait、污染检查 |
+| Harness | `voiceagent/harness/` | 带种子的座舱模拟器（噪声、barge-in、多音区）、工具调用沙盒、六段轨迹 schema、热词偏置、说话人分离 ≤ 8 人 |
+| 评测 | `voiceagent/eval/` | WER/CER/SEAME/MER、UTMOS/DNSMOS/NISQA/seed-tts-eval、RTF、任务成功率、工具调用准确率、barge-in 恢复率、post-stop wait、污染检查 |
 | 安全 | `docs/safety-playbook.zh.md` | 发布前红蓝对抗门：声音克隆授权、深伪滥用、音频提示注入、PII 脱敏、水印检查；本地优先隐私默认 |
-| 运维 | `telemetry/`、`deploy/` | OpenTelemetry、Prometheus、Grafana、SLO、金丝雀 + 回滚门、飞轮运营、坏例看板 |
+| 运维 | `voiceagent/telemetry/`、`deploy/` | OpenTelemetry、Prometheus、Grafana、SLO、金丝雀 + 回滚门、飞轮运营、坏例看板 |
 
 安全在运维之前：红蓝 playbook 不过就不发布；金丝雀与回滚门随后落在运维。
 
 ## 快速开始（仅计划）
 
 ```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
 make plan   # 干跑数据闭环飞轮：阶段图 + 五类挖掘信号
 make sim    # 打印带种子的座舱事件脚本（JSON；无音频）
-make qa     # ruff check + ruff format --check + pytest（仅 CPU，无网络）
+make qa     # ruff check + format --check + mypy + pytest（仅 CPU，无网络）
 ```
 
-本仓库当前交付计划、脚本与配置：`train/configs/`、`telemetry/`、`deploy/` 在生产启动时
+本仓库当前交付计划、脚本与配置：`voiceagent/train/configs/`、`voiceagent/telemetry/`、`deploy/` 在生产启动时
 执行，而非在此。CI 不跑任何训练、推理或音频管线。这个缺口是明说的，不是掩盖的。
 
 ## 设计文档
@@ -76,3 +80,8 @@ OpenAI-compatible 客户端接入。
   部分提交的公开先行工作：4 分 46 秒听写上 post-stop wait 从 32.3s 降到 2.6s（方法见
   Voxt `docs/eval.md`），以及 DFlash / Distil-Whisper 投机草稿
   （`docs/inference-serving.zh.md`）。
+
+## 许可证
+
+MIT——见 [LICENSE](LICENSE)。引用的模型权重各自保留其原有许可证
+（见 `docs/model-selection.zh.md`）。

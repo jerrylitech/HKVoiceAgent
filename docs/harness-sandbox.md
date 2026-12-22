@@ -6,7 +6,7 @@ The harness makes voice-agent behavior reproducible: a seeded cockpit
 simulator, a tool-calling sandbox, and one trajectory schema shared by
 online logs, RL rollouts and eval.
 
-## Cockpit simulator (`harness/cockpit_sim.py`)
+## Cockpit simulator (`voiceagent/harness/cockpit_simulator.py`)
 
 Pure python, no audio: it emits event scripts that an audio renderer (plan
 step) later turns into waveforms.
@@ -29,7 +29,7 @@ vehicle. Calls are deterministic given the episode seed; timeouts and
 error injections are scriptable so error-recovery steps get real training
 signal. Replicas scale independently of GPUs.
 
-## Trajectory schema (`harness/schema.py`)
+## Trajectory schema (`voiceagent/harness/trajectory_schema.py`)
 
 Six segments: **task - context - agent actions - tool feedback -
 user/engineer corrections - outcome**. Actions carry one of five kinds

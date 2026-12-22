@@ -40,7 +40,7 @@ Post-training on the public base Qwen2.5-Omni (Qwen Team, arXiv:2503.20215, 2025
 The S2S leg keeps
 paralinguistic context (tone, hesitation, barge-in) that a cascaded
 ASR -> LLM -> TTS path discards. It is trained with the same agent GRPO
-recipe (`train/configs/grpo_agent.yaml`) and must beat the cascade on task
+recipe (`voiceagent/train/configs/grpo_agent.yaml`) and must beat the cascade on task
 success and barge-in recovery before it replaces any cascade tier - an
 honest gate, because S2S bases are weaker at text-only tool reasoning today.
 

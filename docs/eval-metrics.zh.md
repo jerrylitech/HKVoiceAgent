@@ -9,9 +9,9 @@
 
 | 指标 | 定义 | 位置 |
 |---|---|---|
-| WER | 词级编辑距离 / 参考词数 | `eval/metrics.py:wer` |
-| CER | 字符级，忽略空白 | `eval/metrics.py:cer` |
-| MER | code-switch 混合单位：CJK 按字、拉丁按词 | `eval/metrics.py:mer`（明示近似） |
+| WER | 词级编辑距离 / 参考词数 | `voiceagent/eval/speech_metrics.py:wer` |
+| CER | 字符级，忽略空白 | `voiceagent/eval/speech_metrics.py:cer` |
+| MER | code-switch 混合单位：CJK 按字、拉丁按词 | `voiceagent/eval/speech_metrics.py:mer`（明示近似） |
 | SEAME | SEAME 语料上的官方 code-switch 打分器 | 计划：外部打分器，榜单权威 |
 
 方言切片（Qwen3-ASR 族的 22 种中文方言）逐片上报，绝不被平均抹掉；口音
@@ -30,7 +30,7 @@ UTMOS、DNSMOS、NISQA（预测 MOS）与 seed-tts-eval（说话人相似度、�
 - **RTF**：解码时间 / 音频时长，逐层。
 - **端到端延迟**：语音停止 -> 系统首音频。
 - **post-stop wait**：语音停止 -> 最终提交转写；p50/p95/max 由
-  `eval/metrics.py:post_stop_wait` 计算。一等指标、有告警，绝不埋进
+  `voiceagent/eval/speech_metrics.py:post_stop_wait` 计算。一等指标、有告警，绝不埋进
   平均值。
 
 ## 自动 vs 人工评分
@@ -41,7 +41,7 @@ UTMOS、DNSMOS、NISQA（预测 MOS）与 seed-tts-eval（说话人相似度、�
 
 ## 污染检查
 
-每个训练池经 `data/synth_qc.py` 对评测套件做答案污染检查（8-gram 重叠
+每个训练池经 `voiceagent/data/synthetic_audio_quality_checks.py` 对评测套件做答案污染检查（8-gram 重叠
 <= 0.2）。评测转写哈希进随发布钉住的黑名单；触门的池隔离，飞轮记录产生
 它的挖掘信号。
 

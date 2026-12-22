@@ -2,6 +2,8 @@
 name = "voiceagent"
 version = "0.1.0"
 description = "Open-source industrial-grade lifecycle pipeline for voice agents (ASR / TTS / speech dialogue)"
+license = {text = "MIT"}
+readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
   "pyyaml>=6",
@@ -11,10 +13,10 @@ dependencies = [
 # Production stack (ray[data], verl, vllm, sglang-omni, faster-whisper, silero-vad,
 # whisperx, montreal-forced-aligner) is installed at the execution kickoff; this
 # repository is plan-only and CI runs CPU checks with the dev extra alone.
-dev = ["ruff>=0.6", "pytest>=8"]
+dev = ["ruff>=0.6", "pytest>=8", "mypy>=1.11"]
 
 [tool.setuptools.packages.find]
-include = ["data*", "train*", "harness*", "eval*", "telemetry*"]
+include = ["voiceagent*"]
 namespaces = true
 
 [tool.ruff]
@@ -24,3 +26,9 @@ target-version = "py312"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+[tool.mypy]
+python_version = "3.12"
+explicit_package_bases = true
+mypy_path = "."
+ignore_missing_imports = true
+files = ["voiceagent"]

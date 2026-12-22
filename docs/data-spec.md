@@ -25,14 +25,14 @@ Stages run as `map_batches` operators with per-stage concurrency:
 
 ## License-audit gate
 
-`data/sources.yaml` lists every admitted corpus with license, status and use.
+`voiceagent/data/sources.yaml` lists every admitted corpus with license, status and use.
 A source with `license_status: pending` never enters a release. Raw audio is
 never redistributed; releases carry manifests and derived features only.
 WenetSpeech audio terms are reviewed per clip source before its gate flips.
 
 ## Closed data flywheel
 
-`data/flywheel.py` (dry-run) prints the loop:
+`voiceagent/data/online_log_feedback_loop.py` (dry-run) prints the loop:
 
 online logs -> trajectory restore -> failure attribution -> quality-tiered
 filtering -> training -> eval -> canary release -> back to online logs.
@@ -46,7 +46,7 @@ desensitized before any log enters the flywheel (`docs/safety-playbook.md`).
 
 ## Synthesis QC: three preventions
 
-`data/synth_qc.py` gates every synthetic / augmented batch:
+`voiceagent/data/synthetic_audio_quality_checks.py` gates every synthetic / augmented batch:
 
 | Prevention | Check | Bound |
 |---|---|---|
@@ -64,7 +64,7 @@ paraphrase, never free-form rewrites.
 One manifest row: `id`, `source`, `audio_path`, `duration_s`, `sample_rate`,
 `lang`, `transcript`, `alignment` (word timestamps), `snr_db`, `zone`,
 `noise_profile`, `license_ref`, `release_version`. Trajectory pools use
-`harness/schema.py` instead. SFT / RL views are generated from the release,
+`voiceagent/harness/trajectory_schema.py` instead. SFT / RL views are generated from the release,
 never hand-edited.
 
 ## Honest gaps

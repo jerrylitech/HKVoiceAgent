@@ -30,7 +30,7 @@ R_process = 0.1 * (planning + tool_selection + parameter_generation
 ```
 
 - Trajectory level: task success and multi-task completion from the
-  six-segment outcome (`harness/schema.py`).
+  six-segment outcome (`voiceagent/harness/trajectory_schema.py`).
 - Process level: each step kind is graded against the sandbox verdict and
   the restored reference trajectory; credit assignment is per step, not one
   scalar smeared over the whole episode.
@@ -48,7 +48,7 @@ minimum margin and human audit. No TTS reward is computed at rollout time.
 1. Stage gates before scoring (decode / align / langID).
 2. Language gate zeroes wrong-language fluency.
 3. Process rewards capped below task success.
-4. Eval-set contamination check on every training pool (`data/synth_qc.py`).
+4. Eval-set contamination check on every training pool (`voiceagent/data/synthetic_audio_quality_checks.py`).
 5. Reward telemetry: every scored rollout emits its gate, CER and per-step
    scores; the kanban clusters suspiciously high-reward failures.
 

@@ -12,13 +12,16 @@ import argparse
 # Ordered loop: the last stage feeds back into the first.
 STAGES = [
     ("online_logs", "collect session logs; desensitize PII before anything else"),
-    ("trajectory_restore", "rebuild six-segment trajectories from logs (harness/schema.py)"),
+    (
+        "trajectory_restore",
+        "rebuild six-segment trajectories from logs (voiceagent/harness/trajectory_schema.py)",
+    ),
     (
         "failure_attribution",
         "label the failing step: planning / tool / params / judgment / recovery",
     ),
     ("quality_tiering", "tier samples gold / silver / bronze; bronze never trains directly"),
-    ("training", "SFT / rejection sampling / GRPO on tiered pools (train/configs/)"),
+    ("training", "SFT / rejection sampling / GRPO on tiered pools (voiceagent/train/configs/)"),
     ("eval", "gated eval vs baseline; contamination checks on new pools"),
     ("canary_release", "canary traffic slice; error-budget gate decides promote or rollback"),
 ]
@@ -57,7 +60,9 @@ def print_plan() -> None:
     for tier, rule in QUALITY_TIERS.items():
         print(f"  - {tier}: {rule}")
     print()
-    print("Synthetic / augmented pools additionally pass data/synth_qc.py three preventions.")
+    print(
+        "Synthetic / augmented pools additionally pass voiceagent/data/synthetic_audio_quality_checks.py three preventions."
+    )
 
 
 def main() -> None:

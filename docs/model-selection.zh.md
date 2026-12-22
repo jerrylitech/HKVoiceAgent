@@ -34,7 +34,7 @@ License 禁止生产使用，故生产线仍为 CosyVoice2（Apache-2.0）。
 
 在公开基座 Qwen2.5-Omni（Qwen Team，arXiv:2503.20215，2025）上后训练。S2S 腿保留级联
 ASR -> LLM -> TTS 路径丢掉的副语言上下文（语气、迟疑、barge-in）。它与
-agent GRPO 配方共用训练（`train/configs/grpo_agent.yaml`），必须在任务
+agent GRPO 配方共用训练（`voiceagent/train/configs/grpo_agent.yaml`），必须在任务
 成功率与 barge-in 恢复率上胜过级联才能替换任何级联层——这是诚实的门，
 因为今天 S2S 基座在纯文本工具推理上更弱。
 
