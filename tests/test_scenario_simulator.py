@@ -135,6 +135,17 @@ def test_trilingual_turns_deterministic_and_mixed():
     assert saw_mixed
 
 
+def test_trilingual_turns_cover_all_pair_classes():
+    # mixed turns cycle through the four pair classes (yue-en, zh-yue,
+    # yue-zh-en, zh-en), so zh-yue and trilingual mixes never depend on luck
+    seen_pairs = {
+        tuple(segment.lang for segment in turn.segments)
+        for seed in range(3)
+        for turn in generate_trilingual_turns(seed, 12)
+    }
+    assert {("yue", "en"), ("zh", "yue"), ("yue", "zh", "en"), ("zh", "en")} <= seen_pairs
+
+
 def test_trilingual_trajectory_records_language_decisions():
     trajectory = simulate_trilingual_trajectory(seed=42, turns=4, scenario_family="cockpit")
     replay = simulate_trilingual_trajectory(seed=42, turns=4, scenario_family="cockpit")

@@ -87,6 +87,14 @@ code_switch:
   real_hours: 170
   sources: [seame, cantomap]
   completed_by: [synthesis, oversampling]
+  # real intra-utterance mixing exists for two pairs only; the other two are
+  # synthesis + simulator oversampling, quota'd below so they are not left to
+  # chance (docs/dataset-budget.md).
+  real_pair_hours:
+    zh_en: 150  # seame (Mandarin-English)
+    yue_en: 20  # cantomap (Cantonese-English)
+    zh_yue: 0  # no admitted real corpus (Mandarin-Cantonese)
+    yue_zh_en: 0  # no admitted real corpus (trilingual)
 
 per_sample:
   duration_s: [2, 30]
@@ -113,6 +121,15 @@ mixing:
     zh: 0.30
     en: 0.25
     code_switch: 0.10
+  # pair shares inside the code-switch slice; all four pairs are quota'd
+  # because the product mixes yue / zh / en freely inside one turn
+  # (docs/language-policy.md). Real anchors: zh_en seame, yue_en cantomap;
+  # zh_yue and yue_zh_en are synthesis-only.
+  code_switch_pair_share:
+    yue_en: 0.30  # HK classic mix, real anchor
+    zh_yue: 0.25  # cross-border daily mix, synthesis-only
+    yue_zh_en: 0.25  # trilingual signature, synthesis + oversampling
+    zh_en: 0.20  # real anchor
   synthetic:
     max_share_per_slice: 0.4
     qc_gates: [anti_distortion, anti_distribution_shift, anti_answer_contamination]

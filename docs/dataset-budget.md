@@ -37,9 +37,19 @@ pending subtotal 22170 h never enters a release until per-clip terms clear
 (`docs/data-spec.md` license-audit gate). Funnel keep rate planning value
 60-70% of hours after VAD / align / dedup / SNR stages -> 2.1-2.5e4 h kept.
 
-Code-switch reality: real code-switch audio is 170 h (seame 150 + cantomap 20).
-The training slice is completed by synthesis (CosyVoice2 native code-switch
-tokens) and oversampling, both gated (`docs/data-spec.md` synthesis QC).
+Code-switch reality: real code-switch audio is 170 h covering two pairs only
+(seame 150 h zh-en + cantomap 20 h yue-en); zh-yue and trilingual yue-zh-en
+have no real corpus. The training slice is completed by synthesis (CosyVoice2
+native code-switch tokens) and oversampling, both gated (`docs/data-spec.md`
+synthesis QC). The slice is quota'd by pair so the pairs without real data
+never depend on luck:
+
+| pair | share of the code-switch slice | real anchor | completed by |
+|---|---|---|---|
+| yue-en | 30% | cantomap 20 h | synthesis + oversampling |
+| zh-yue | 25% | none | synthesis + oversampling |
+| yue-zh-en (trilingual) | 25% | none | synthesis + oversampling |
+| zh-en | 20% | seame 150 h | synthesis + oversampling |
 
 ## Per-sample size profile (post-funnel utterance)
 
@@ -72,7 +82,11 @@ Starting values below; the first measured run and ablations replace them.
 
 1. **Language slice shares (hours):** yue 35% / zh 30% / en 25% /
    code-switch 10%. Product priority is Cantonese-first trilingual; yue and
-   code-switch are scarce in the wild and hold explicit floors.
+   code-switch are scarce in the wild and hold explicit floors. The
+   code-switch slice is split by pair (yue-en 30% / zh-yue 25% /
+   yue-zh-en 25% / zh-en 20% of the slice) because the product mixes all
+   three languages inside one turn; pairs without a real corpus are
+   synthesis-completed, never silently dropped.
 2. **Synthetic cap:** synthetic or augmented hours never exceed 40% of any
    slice, and every batch passes the three synthesis-QC gates
    (similarity >= 0.85, KL <= 0.15, 8-gram overlap <= 0.2,
@@ -103,6 +117,7 @@ Starting values below; the first measured run and ablations replace them.
 - The 25-token utterance mean and the 60-70% keep rate are planning values;
   no corpus has been through the funnel yet.
 - Slice shares are starting ablation points. Code-switch at 10% depends on
-  synthesis passing QC; if synthesis underdelivers, the slice falls back to
-  real 170 h plus maximum legal oversampling and the gap is recorded in the
-  release manifest.
+  synthesis passing QC; pair fallbacks are uneven - zh-en and yue-en can fall
+  back to real audio (seame / cantomap) plus maximum legal oversampling, while
+  zh-yue and yue-zh-en have no real fallback at all. Any pair shortfall is
+  recorded per pair in the release manifest.

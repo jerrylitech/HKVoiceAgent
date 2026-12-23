@@ -128,9 +128,14 @@ Review-quality signals are rubric-bounded like every other gate in this repo.
 
 Long-tail coverage targets: scenario noise, barge-in / interruption, multi-zone
 capture, accents, multi-turn anaphora, ambiguous commands, trilingual
-code-switching (yue / zh / en segments inside one turn). Synthesis uses the
-CosyVoice2 line (native `yue` and `zh/en` code-switch tokens); augmented clips
-keep the reference transcript or a gated paraphrase, never free-form rewrites.
+code-switching (yue / zh / en segments inside one turn). Code-switch synthesis
+covers all four pair classes on quota - yue-en / zh-yue / yue-zh-en / zh-en
+(shares in `docs/dataset-budget.md`) - because real corpora cover only yue-en
+and zh-en. Synthesis uses the CosyVoice2 line (native `yue` and `zh/en`
+code-switch tokens); its documented native mixing covers zh-en, while
+yue-containing intra-utterance mixes (zh-yue, yue-zh-en) clear the three gates
+above like every other synthetic row or are dropped. Augmented clips keep the
+reference transcript or a gated paraphrase, never free-form rewrites.
 Segment-level langID labels follow the trilingual inventory
 (`docs/language-policy.md`).
 

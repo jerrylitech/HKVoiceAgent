@@ -106,10 +106,13 @@ yue / code-switching 语料（WenetSpeech-Yue、CantoMap、SEAME）走同一道�
 | 防答案污染 | 与评测池的 8-gram 重叠 | <= 0.2 |
 
 长尾覆盖目标：场景噪声、barge-in / 打断、多音区拾音、口音、多轮指代、
-歧义指令、三语 code-switching（一轮内 yue / zh / en 语段混用）。合成用
-CosyVoice2 线（原生 `yue` 与 `zh/en` code-switch token）；增广片段保留参考
-转写或经门控的改写，绝不自由重写。语段级 langID 标注遵循三语清单
-（`docs/language-policy.zh.md`）。
+歧义指令、三语 code-switching（一轮内 yue / zh / en 语段混用）。混说合成按
+配额覆盖全部四个对子——粤英 / 普粤 / 普粤英 / 普英（占比见
+`docs/dataset-budget.zh.md`）——因为真实语料只覆盖粤英与普英。合成用
+CosyVoice2 线（原生 `yue` 与 `zh/en` code-switch token）；其文档化的原生
+混说只覆盖普英，含粤语的句内混说（普粤、普粤英）与其他合成条目一样过上面
+三防，过不了就丢弃。增广片段保留参考转写或经门控的改写，绝不自由重写。
+语段级 langID 标注遵循三语清单（`docs/language-policy.zh.md`）。
 
 ## 样本 schema
 

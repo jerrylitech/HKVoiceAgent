@@ -265,6 +265,19 @@ def simulate_trajectory(episode: Episode) -> Trajectory:
     )
 
 
+# Intra-turn code-switch pair classes, product-priority order. The product
+# mixes yue / zh / en freely inside one turn (docs/language-policy.md), and
+# real corpora cover only yue-en and zh-en, so mixed turns cycle through every
+# pair class instead of drawing languages independently and leaving zh-yue and
+# trilingual mixes to chance.
+CODE_SWITCH_PAIRS: tuple[tuple[str, ...], ...] = (
+    ("yue", "en"),
+    ("zh", "yue"),
+    ("yue", "zh", "en"),
+    ("zh", "en"),
+)
+
+
 def generate_trilingual_turns(
     seed: int = 0,
     turns: int = 3,
@@ -272,10 +285,11 @@ def generate_trilingual_turns(
 ) -> list[UserTurn]:
     """Deterministic Hong Kong trilingual user turns ("trilingual mixed listening").
 
-    Each turn holds 1-3 segments labelled yue / zh / en; multi-segment turns
-    mix languages inside one turn ("trilingual mixed speaking"). Segment texts
-    come from the canned per-language fragments, durations from the seeded RNG.
-    Same seed -> identical turns.
+    Each turn holds 1-3 segments labelled yue / zh / en. Mixed turns are drawn
+    from `CODE_SWITCH_PAIRS` on a cycle, so a run of mixed turns covers all four
+    pair classes (yue-en, zh-yue, yue-zh-en, zh-en); monolingual turns draw one
+    language. Segment texts come from the canned per-language fragments,
+    durations from the seeded RNG. Same seed -> identical turns.
     """
     if scenario_family not in SCENARIO_FAMILIES:
         raise ValueError(f"unknown scenario family: {scenario_family}")
@@ -284,9 +298,14 @@ def generate_trilingual_turns(
     rng = random.Random(seed * 131 + 7)
     result: list[UserTurn] = []
     t_s = 1.0
+    mixed_seen = 0
     for _ in range(turns):
-        segment_count = rng.choice((1, 1, 2, 3))
-        languages = rng.choices(LANGUAGES, k=segment_count)
+        languages: tuple[str, ...]
+        if rng.choice((True, True, False, False)):
+            languages = (rng.choice(LANGUAGES),)
+        else:
+            languages = CODE_SWITCH_PAIRS[mixed_seen % len(CODE_SWITCH_PAIRS)]
+            mixed_seen += 1
         segments = [
             TurnSegment(
                 lang=lang,
