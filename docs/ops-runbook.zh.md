@@ -34,7 +34,7 @@ histogram（`hkvoiceagent/telemetry/prometheus.yml`）；Grafana 看板；Alertm
 ## 飞轮运营
 
 - 每日：挖掘作业还原轨迹、归因失败、分层样本；PII 脱敏失败立即呼人。
-- 每周：复核 gold/silver 池、重跑合成 QC 门、提出训练候选；一周无发布
+- 每周：复核人审 / 自动归因池、重跑合成 QC 门、提出训练候选；一周无发布
   且无显式跳过决策则 FlywheelLag 触发。
 - 每次发布注明由哪些信号类供给，回归可追溯到挖掘规则。
 
@@ -45,6 +45,68 @@ histogram（`hkvoiceagent/telemetry/prometheus.yml`）；Grafana 看板；Alertm
 trace id 与假设的 issue。被接受的 issue 加数据规则与回归探针；漏斗与
 评测门重跑。History-Retry-from-recording 让回归很便宜
 （`docs/harness-sandbox.zh.md`）。
+
+## 难例响应阶梯
+
+线上难例按失败归因选择修复方式，不是一种训练模式打天下。升级有序；只有
+下一级做完、失败仍复现，才开上一级。
+
+选 SFT 还是 RL 看失败形态，不看口味。SFT 的遗忘真实存在，但被回放锚、
+砍 LR、逐切片早停约束住；RL 的漂移被 KL 锚按构造限制，且它优化结果而不是
+照抄某条纠正转写。所以：缺知识（模型从未产出过正确形式）走增量 SFT——
+policy gradient 注入不了策略支撑集之外的词汇与工具语义。会但不稳（正确形式
+在支撑集内、出现频率不对）且奖励可机械验证、任务有池子规模的，RL 优先。
+几十条原始坏例上开 RL 就是背那几十条，所以 RL 在任务池规模或模板化变体上
+才开，绝不对着二十条原始坏例开。偏好型走 DPO；系统 bug 不训练。
+
+| 级别 | 修复类别 | 时机 | 成本 |
+|---|---|---|---|
+| 1. 数据规则 / 提示 / 工具契约 | 错标、缺热词、工具签名 bug | 永远先做 | 小时级，不训练 |
+| 2. 增量 SFT | 知识型缺口（粤语词汇、回答语言风格、工具使用模式） | 一级后仍复现 | 一次 SFT，人审层 + 回放配比 |
+| 3. DPO | 偏好型失败（措辞差、语域错、澄清笨拙），有人评对子 | rubric 发现而门漏掉的失败 | 一次 DPO，过审对子 |
+| 4. RL（GRPO） | 探索 / 信用分配型失败，奖励可机械验证（任务结果、langID 门、CER） | 能力型，奖励可查 | 在挖掘 episode 上一个 RL 周期 |
+
+- 绝不训练未归因的失败；每条挖掘行都带失败步骤与信号类
+  （`docs/data-spec.zh.md` 飞轮）。
+- 增量 SFT 把挖掘的人审数据压在配比 30% 以内，其余做回放，一批坏例重写不了
+  模型（`docs/dataset-budget.zh.md`）。自动归因行按 0.3 权重训练；待修行走
+  修复道，绝不原样训练（`docs/data-spec.zh.md` 修复道）。
+- TTS 失败永不进 RL：UTMOS / NISQA 只作离线标注器，偏好型语音修复走 DPO
+  （`docs/training-objectives.zh.md`）。
+- 难例 episode 以 2x 采样权重进 RL 池，一个周期后回落 1x
+  （`data/dataset-budget.yaml`）。
+- 每个训练修复必须过逐切片 eval 门（yue / zh / en / 混说）与 rubric 封顶门
+  且不回退其他切片；拿粤语质量换普通话的修复不是修复。
+
+### 增量训练参数
+
+| 级别 | 新 : 旧 配比 | 轮次 | 停止 |
+|---|---|---|---|
+| 增量 SFT | 挖掘人审 <= 30% : 回放 >= 70%，按 `data/dataset-budget.yaml` 配比 | 1-2 epoch，LR 为基座 SFT 的 1/3-1/5 | 逐切片 eval 早停 |
+| DPO | 新过审对子 <= 50% 与回放对子池混合 | 1 epoch，小 LR | rubric 抽样不再偏好该失败模式 |
+| RL（GRPO） | 难例 episode 在现有池内 2x 权重一个周期，之后回落 1x | 一个周期：从当前 checkpoint 续跑 100-300 steps，G=8、KL 锚定 | 奖励平台期或切片回退 |
+
+ASR 增量 SFT 保留拒绝采样过滤（kept = CER < 0.10）；TTS 增量只走 SFT + DPO，
+永不进 RL（`docs/training-objectives.zh.md`）。回放按当前配比文档采样，不是
+均匀采样：它是防遗忘的锚。同一聚类连续两个周周期复现，退回第 1 级——修复
+类别判错了。每个晋升周期重写评测基线，增量轮绝不对着旧基线训练。
+
+## 上线前检查清单
+
+1. **数据**：漏斗计数已记录；许可证审计干净（release 中无
+   `license_status: pending` 来源，`docs/data-spec.zh.md`）；合成 QC 三防
+   对每批合成数据通过；污染门干净（8-gram <= 0.2）；飞轮样本上 PII 脱敏
+   已验证；`data/dataset-budget.yaml` 与实测小时数对账。
+2. **评测**：门控套件逐切片优于记录基线（WER / CER 按语言切片、混说切片用
+   MER）；smoke 层绿；固定 200 episode 人评套件跑完且自动 vs 人评无未决
+   分歧；全双工门与语言一致性门通过（`docs/eval-metrics.zh.md`）。
+3. **安全**：红蓝对抗门签核（声音克隆授权、深伪滥用、音频提示注入、PII
+   提取，`docs/safety-playbook.zh.md`）。
+4. **运维**：SLO 看板与告警路由在线（`hkvoiceagent/telemetry/`）；金丝雀
+   计划按音区与噪声 profile 分层；回滚演练做过（上一 checkpoint + 上一
+   基线恢复已测）；PII 失败呼人链路端到端测过。
+5. **发布产物**：checkpoint + model card + data card + eval 报告；release
+   manifest 记录 checkpoint 与基线摘要；金丝雀切片开跑前安全签核已记录。
 
 ## 保留与隐私
 

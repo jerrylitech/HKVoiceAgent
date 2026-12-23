@@ -51,9 +51,70 @@ filtering -> training -> eval -> canary release -> back to online logs.
 Five mining signal classes: **failed tasks**, **complex tasks** (multi-turn,
 multi-tool, multi-zone), **low-confidence samples**, **explicit user
 corrections**, **implicit negative feedback** (repeats, rephrases, aborts).
-Tiers: gold (engineer-reviewed) trains and calibrates rewards; silver
-(auto-attributed) trains with lower weight; bronze is quarantined. PII is
-desensitized before any log enters the flywheel (`docs/safety-playbook.md`).
+Tiering grades label trust, not difficulty; the unit is one attributed
+trajectory. The tier names are literal: they say who checked the label.
+
+| tier | definition | rights |
+|---|---|---|
+| human-reviewed | engineer-reviewed: attribution step confirmed and the correction or target verified (ASR transcript checked, agent correction replayed, task + verifier sound) | trains at weight 1.0; the only tier that calibrates rewards and seeds regression probes |
+| auto-attributed | auto-attributed with checkable signals (explicit user correction text, tool error code, re-decode agreement, PII check passed) and attribution confidence above threshold; no human review | trains at weight 0.3 in SFT only; never calibrates rewards; feeds the human-review queue |
+| pending-repair | an automatic check failed: PII check, contradictory labels, low attribution confidence, contamination trip, suspected tool-contract bug (goes to a bug ticket, not training data) | repair lane: never trains until reworked and re-tiered |
+
+Triage is three rules, checked in order:
+
+1. An engineer correction is present -> human-reviewed.
+2. Signals are consistent (clean success, or failure with a tool error code or
+   user correction text) -> auto-attributed.
+3. Automatic checks failed (unexplained outcome, PII check, contradictory
+   labels, suspected tool bug) -> pending-repair.
+
+### Repair lane: dirty rows are reworked, not buried
+
+A tier is the current state of a row, not a permanent grade. Dirty data can
+become good data; what it cannot do is skip the work that makes it good:
+
+- **pending-repair -> auto-attributed**: rework at the cause - re-label the
+  transcript, fix the tool contract and replay the call, re-run the failed
+  check - then re-tier. The row must then pass the same signal-consistency
+  rule as any fresh row.
+- **auto-attributed -> human-reviewed**: promotion always needs an engineer
+  sign-off (the review queue). Auto checks alone never promote.
+- **human-reviewed -> pending-repair**: a regression or a reproduced bad case
+  re-opens the row; the signature stays, the row is reworked again.
+- **Drop, not repair**: rows whose cause is unfixable (PII that cannot be
+  desensitized, corrupt audio, license violation) are dropped with a reason
+  code, not carried as dirty.
+
+So the answer to "can bad data train" is no, and the answer to "can bad data
+become good data" is yes - through the repair lane, at the cost of the rework,
+never by lowering the bar.
+
+PII is desensitized before any log enters the flywheel (`docs/safety-playbook.md`).
+
+## Review quality
+
+Review is sampled, seeded and accountable. Only the human-review queue sees a
+human; the queue is drawn from auto-attributed rows that already passed the
+automatic checks, so review means confirm / reject / fix, never annotate from
+scratch.
+
+- **Seeded traps**: 5% of queue items are known-answer rows; a reviewer who
+  approves a wrong seed or rejects a right one is flagged and their recent
+  items are resampled.
+- **Double-blind overlap**: 10% of items are independently reviewed twice;
+  per-reviewer agreement (Cohen's kappa >= 0.7, plan value) is tracked.
+- **Time and behavior telemetry**: per-item review time is logged; submissions
+  below the calibrated reading floor, approve-all runs and zero-edit runs are
+  drift signals, not verdicts, and trigger resampling.
+- **Downstream accountability**: every human-reviewed row is signed (reviewer id,
+  timestamp, decision). If the fix trained on it regresses or the bad case
+  recurs, the batch is re-audited and that reviewer's queue share is
+  resampled at 2x. Fix-hold rate is the final judge of review quality.
+- **Calibration rounds**: monthly, all reviewers label the same small set;
+  disagreements settle into the rubric as concrete accept / reject examples.
+
+Reviewers are never ranked by throughput alone: that farms rubber-stamping.
+Review-quality signals are rubric-bounded like every other gate in this repo.
 
 ## Synthesis QC: three preventions
 

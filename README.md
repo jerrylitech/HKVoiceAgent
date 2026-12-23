@@ -11,7 +11,7 @@ every lifecycle stage is reproducible from scripts and configs in this repositor
 telemetry-first operations. The product domain is Hong Kong trilingual conversation —
 Cantonese (yue), Mandarin (zh) and English (en) mixing inside a single turn ("trilingual
 code-switching"), answered in the language the user expects — with scenario families
-(cockpit, office, daily) whose hard conditions (noise, barge-in, multi-zone mic
+(daily, office, cockpit) whose hard conditions (noise, barge-in, multi-zone mic
 arrays, accents, multi-turn reference, ambiguous commands) are treated as ordinary
 product requirements. The cockpit is one scenario family, not the scope.
 
@@ -20,11 +20,11 @@ data -> model -> training -> inference -> harness -> eval -> safety -> ops
 | Stage | Module | Stack |
 |---|---|---|
 | Data | `hkvoiceagent/data/` | Ray Data audio funnel (decode -> 16 kHz mono -> silero VAD -> segment -> forced alignment -> langID -> dedup -> SNR filter -> versioned release), license-audit gate per source, closed flywheel, synthesis three-prevention QC |
-| Model | `docs/model-selection.md` | ASR: Qwen3-ASR 1.7B/0.6B (22 Chinese dialects incl. Cantonese), SenseVoice Small (yue / zh / en), MOSS-Transcribe-Diarize, Whisper-large-v3 teacher; TTS: CosyVoice2 (production; native `yue` + `zh/en` code-switch tokens), Higgs Audio v3 (research-only); S2S: Qwen2.5-Omni |
+| Model | `docs/model-selection.md` | ASR: Qwen3-ASR 1.7B/0.6B (22 Chinese dialects incl. Cantonese), SenseVoice Small (yue / zh / en), MOSS-Transcribe-Diarize, Whisper-large-v3 teacher; TTS: CosyVoice2 (production; native `yue` + `zh/en` code-switch tokens), Qwen3-TTS-12Hz (smoke + A/B), Higgs Audio v3 (research-only); S2S: Qwen2.5-Omni |
 | Training | `hkvoiceagent/train/configs/` | SFT + rejection sampling; ASR GRPO `R = gate(langID)·(1−CER)`; TTS SFT+DPO (UTMOS/NISQA as offline labeler); agent GRPO with trajectory + process rewards |
 | Inference | `docs/inference-serving.md` | SGLang-Omni MLX on-device (Apple silicon), vLLM / faster-whisper server tiers, streaming partial commit, post-stop wait as a first-class metric |
 | Harness | `hkvoiceagent/harness/` | seeded scenario simulator (daily / office / cockpit families; noise, barge-in, multi-zone), trilingual turn generator + response-language policy (yue / zh / en), full-duplex session manager (floor policy, barge-in rollback), tool-calling sandbox, six-segment trajectory schema, hotword biasing, diarization ≤ 8 speakers |
-| Eval | `hkvoiceagent/eval/` | WER/CER/SEAME/MER, UTMOS/DNSMOS/NISQA/seed-tts-eval, RTF, task success, tool-call accuracy, barge-in recovery, post-stop wait, duplex interaction gates, language-consistency gates, contamination checks |
+| Eval | `hkvoiceagent/eval/` | WER/CER, code-switch MER/SEAME, UTMOS/DNSMOS/NISQA/seed-tts-eval, RTF, task success, tool-call accuracy, barge-in recovery, post-stop wait, duplex interaction gates, language-consistency gates, contamination checks |
 | Safety | `docs/safety-playbook.md` | pre-release red/blue gates: voice-clone consent, deepfake misuse, audio prompt injection, PII desensitization, watermark checks; local-first privacy |
 | Ops | `hkvoiceagent/telemetry/`, `deploy/` | OpenTelemetry, Prometheus, Grafana, SLOs, canary + rollback gates, flywheel operations, bad-case kanban |
 
@@ -58,6 +58,7 @@ serving or audio pipeline runs in CI. That gap is documented here.
 - `docs/engineering-challenges.md` - per-stage engineering difficulties and
   pain points, key design judgments, human/AI split, acceptance criteria
 - `docs/data-spec.md` - audio funnel, license audit, closed flywheel, synthesis QC
+- `docs/dataset-budget.md` - subset statistics estimates (hours, utterances, storage, per-sample sizes) and mixing ratios
 - `docs/model-selection.md` - ASR tiers, TTS line, end-to-end speech dialogue (S2S), speculative-decoding drafts
 - `docs/training-objectives.md` - SFT / rejection sampling / GRPO / DPO ladder, ablations
 - `docs/reward-design.md` - gated partial credit, process rewards, anti-hacking
@@ -66,8 +67,9 @@ serving or audio pipeline runs in CI. That gap is documented here.
 - `docs/language-policy.md` - trilingual reply-language policy, Cantonese output convention, consistency metrics
 - `docs/full-duplex.md` - orchestration-level full duplex: floor policy, barge-in rollback, duplex roadmap
 - `docs/eval-metrics.md` - metric definitions, automated vs human rubric, contamination
+- `docs/smoke-test.md` - local smoke chain: seeded corpus, two tiers, acceptance criteria
 - `docs/safety-playbook.md` - red/blue pre-release gates, privacy defaults
-- `docs/ops-runbook.md` - SLOs, canary/rollback, flywheel operations, bad-case mining
+- `docs/ops-runbook.md` - SLOs, canary/rollback, flywheel operations, bad-case mining and response ladder, pre-launch checklist
 - `docs/distributed.md` - Ray / verl / vLLM topology and sizing (plan-only)
 
 Every doc has a Chinese counterpart (`*.zh.md`).
@@ -90,6 +92,8 @@ added as ordinary OpenAI-compatible clients once an endpoint is actually served.
 - Du, Z., et al. "CosyVoice 2: Scalable Streaming Speech Synthesis with Large Language
   Models." arXiv:2412.10117 (2024). Production streaming TTS line.
 - Qwen Team. "Qwen2.5-Omni Technical Report." arXiv:2503.20215 (2025). Public S2S base.
+- Qwen Team. "Qwen3-TTS." arXiv:2601.15621 (2026). QwenLM/Qwen3-TTS; smoke-tier
+  synthesis and TTS A/B contestant.
 - Boson AI. "Higgs Audio v3 TTS 4B." Hugging Face model card, 2026.
   https://huggingface.co/bosonai/higgs-audio-v3-tts-4b. Research/ablation TTS candidate
   under the Boson Higgs Audio v3 Research and Non-Commercial License; production TTS

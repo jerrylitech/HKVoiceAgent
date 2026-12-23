@@ -2,7 +2,7 @@
 
 Noise profiles, barge-in timestamps and multi-zone mic gains are drawn from a
 seeded RNG so every harness episode is reproducible (docs/harness-sandbox.md).
-Scenario families (cockpit, office, daily) each carry their own mic zones and a
+Scenario families (daily, office, cockpit) each carry their own mic zones and a
 trilingual task pool (yue / zh / en), so the cockpit is one family among many
 rather than the product's scope. `generate_trilingual_turns` builds Hong Kong
 trilingual user turns - mixed languages inside one turn included - and

@@ -1,0 +1,135 @@
+# Dataset budget: estimated subset statistics and mixing ratios (plan values).
+# Companion doc: docs/dataset-budget.md. Hour counts come from
+# hkvoiceagent/data/sources.yaml; derived numbers are planning estimates the
+# first funnel run replaces. Training scale is hours/utterances; tokens count
+# transcript/trajectory text only.
+
+status: estimates
+basis:
+  sample_rate: 16000
+  channels: 1
+  seconds_per_hour: 3600
+  int16_kb_per_s: 32
+  float32_kb_per_s: 64
+  utterance_mean_s: 8
+  utterances_per_hour: 450
+  transcript_tokens_per_utterance: 25
+
+subsets:
+  - name: wenetspeech
+    languages: [zh]
+    hours: 10000
+    utterances: 4.5e6
+    int16_storage_tb: 1.15
+    transcript_tokens: 1.1e8
+    license_status: pending
+  - name: wenetspeech_yue
+    languages: [yue]
+    hours: 12000
+    utterances: 5.4e6
+    int16_storage_tb: 1.38
+    transcript_tokens: 1.4e8
+    license_status: pending
+  - name: gigaspeech
+    languages: [en]
+    hours: 10000
+    utterances: 4.5e6
+    int16_storage_tb: 1.15
+    transcript_tokens: 1.1e8
+    license_status: audited
+  - name: common_voice
+    languages: [zh, en, yue, ja, ko]
+    hours: 2000
+    utterances: 9.0e5
+    int16_storage_gb: 230
+    transcript_tokens: 2.3e7
+    license_status: audited
+  - name: librispeech
+    languages: [en]
+    hours: 960
+    utterances: 4.3e5
+    int16_storage_gb: 110
+    transcript_tokens: 1.1e7
+    license_status: audited
+  - name: seame
+    languages: [zh, en]
+    hours: 150
+    utterances: 6.8e4
+    int16_storage_gb: 17
+    transcript_tokens: 1.7e6
+    license_status: pending
+  - name: aishell3
+    languages: [zh]
+    hours: 85
+    utterances: 3.8e4
+    int16_storage_gb: 9.8
+    transcript_tokens: 9.6e5
+    license_status: audited
+  - name: cantomap
+    languages: [yue, en]
+    hours: 20
+    utterances: 9.0e3
+    int16_storage_gb: 2.3
+    transcript_tokens: 2.3e5
+    license_status: pending
+
+totals:
+  hours: 35215
+  audited_hours: 13045
+  pending_hours: 22170
+  utterances: 1.6e7
+  int16_storage_tb: 4.1
+  transcript_tokens: 4e8
+  funnel_keep_rate_planning: [0.6, 0.7]
+  kept_hours_planning: [2.1e4, 2.5e4]
+
+code_switch:
+  real_hours: 170
+  sources: [seame, cantomap]
+  completed_by: [synthesis, oversampling]
+
+per_sample:
+  duration_s: [2, 30]
+  duration_mean_s: 8
+  duration_p95_s: 20
+  waveform_int16_kb: [64, 960]
+  waveform_int16_mean_kb: 256
+  waveform_float32_mean_kb: 512
+  transcript_tokens: [10, 40]
+  transcript_tokens_mean: 25
+  manifest_row_kb: 1
+  alignment_kb: 5
+  trajectory_episode_kb: [10, 50]
+
+eval_pools:
+  scenario_family_suite_episodes: 200
+  seame: held_out
+  common_voice_accent_slices: held_out
+
+mixing:
+  sampling_within_slice: "temperature p ∝ h^0.5"
+  language_hour_share:
+    yue: 0.35
+    zh: 0.30
+    en: 0.25
+    code_switch: 0.10
+  synthetic:
+    max_share_per_slice: 0.4
+    qc_gates: [anti_distortion, anti_distribution_shift, anti_answer_contamination]
+    min_similarity: 0.85
+    max_kl: 0.15
+    contamination_ngram: 8
+    contamination_max_overlap: 0.2
+  scenario_family_share:
+    daily: 0.40
+    office: 0.30
+    cockpit: 0.30
+  trajectory_tier_weight:
+    human_reviewed: 1.0
+    auto_attributed: 0.3
+    pending_repair: 0.0
+  hard_case_boost:
+    weight: 2.0
+    cycles: 1
+    then: 1.0
+  task_segments: balanced_1_to_1

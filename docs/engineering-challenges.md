@@ -63,14 +63,14 @@ contracts the first runs must report against, not results already achieved.
   overlap with the eval pool <= 0.2). Augmented clips keep the reference
   transcript or a gated paraphrase — never free-form rewrites.
 - **SFT / RL views are generated from the release, never hand-edited.** SFT
-  takes gold demonstrations with correct reply language; RL takes
+  takes human-reviewed demonstrations with correct reply language; RL takes
   failure-diverse pools fed by the five mining signals (failed, complex,
   low-confidence, corrected, implicit-negative).
 
 ### Human / AI split
 
 - **Human owns** which corpora get in and under what terms (license decisions),
-  gold-tier acceptance (engineer review), and the scenario long-tail list.
+  human-reviewed acceptance (engineer review), and the scenario long-tail list.
 - **Automation owns** funnel stages, dedup and QC arithmetic, langID tagging
   and counters. AI (teacher models) proposes annotations; deterministic
   filters decide.
@@ -164,7 +164,7 @@ contracts the first runs must report against, not results already achieved.
   from ASR, planning, tool choice, tool parameters, execution judgment or the
   reply language; outcome-only reward spreads credit too thin and never says
   which segment failed.
-- **Different stages need different data.** SFT wants gold, diverse, correctly
+- **Different stages need different data.** SFT wants human-reviewed, diverse, correctly
   labeled demonstrations; RL wants failure-diverse hard and boundary cases;
   on-policy distillation wants teacher outputs at scale; preference tuning
   wants pairs whose difference is exactly the property you care about
@@ -198,7 +198,7 @@ contracts the first runs must report against, not results already achieved.
 
 ### Human / AI split
 
-- **Human owns** baseline sign-off, reward weights and gates, gold-tier review,
+- **Human owns** baseline sign-off, reward weights and gates, human-reviewed tier review,
   engineer corrections, and acceptance of each mined issue.
 - **AI owns** training runs, bad-case clustering, paraphrase candidates;
   deterministic gates decide promotion.
@@ -316,7 +316,7 @@ contracts the first runs must report against, not results already achieved.
 
 - **Human owns** which scenarios matter, the episode library, schema changes
   and sandbox isolation. **AI owns** planning, tool selection and recovery;
-  its trajectories become gold only after engineer review.
+  its trajectories become human-reviewed only after engineer review.
 
 ### Expected outcomes and acceptance criteria
 
@@ -340,9 +340,10 @@ contracts the first runs must report against, not results already achieved.
 ### Challenges and pain points
 
 - **Code-switching metrics are ill-defined.** A yue/zh/en turn mixes Han
-  characters and Latin words; WER/CER across scripts is a judgment call and a
-  MER-style hybrid is an approximation; the official SEAME scorer is the
-  leaderboard authority and we do not have it.
+  characters and Latin words; WER/CER across scripts is a judgment call. MER
+  (mixed-unit counting: CJK per char, Latin per word) is the designated metric
+  for the code-switch slice, itself a documented approximation; the official
+  SEAME scorer is the leaderboard authority and we do not have it.
 - **Blended averages hide yue regressions.** A system can improve zh, lose yue
   and look flat; per-slice reporting is mandatory or Cantonese dies quietly.
 - **Metrics get farmed.** Language-consistency rewards invite "answer
@@ -360,7 +361,7 @@ contracts the first runs must report against, not results already achieved.
 ### Key design judgments
 
 - **Metric arithmetic pinned in pure Python, unit-tested on CPU**:
-  `speech_metrics` (CER/WER, MER approximation, post-stop wait),
+  `speech_metrics` (CER/WER, MER for code-switch slices, post-stop wait),
   `duplex_interaction_metrics` (barge-in stop latency p50/p95/max, interruption
   correctness, double-talk resolution, chime-in timing, backchannel coverage),
   `language_consistency_metrics` (response-language accuracy, code-switch
@@ -467,7 +468,7 @@ contracts the first runs must report against, not results already achieved.
   language-confusion rate as first-class series.
 - **Canary + error budget + previous model always loadable**; big-bang
   releases forbidden.
-- **Bad-case kanban with five mining signals**; gold tier needs engineer
+- **Bad-case kanban with five mining signals**; human-reviewed tier needs engineer
   sign-off per issue; the loop is documented end to end (trace -> rule ->
   episode -> release).
 
@@ -491,8 +492,9 @@ contracts the first runs must report against, not results already achieved.
 - The funnel is specified, not yet executed at corpus scale; every threshold
   above (CER budgets, router tiers, KL bounds) is a contract the first runs
   must report against and calibrate.
-- The official SEAME scorer is missing; our MER-style numbers are internal
-  comparisons only.
+- The official SEAME scorer is missing; our MER numbers are the designated
+  code-switch metric for internal comparisons, and leaderboard claims wait
+  for the official scorer.
 - The S2S gate is unproven; baseline files are plan artifacts until the first
   production run; no production vehicle or fleet exists to validate against
   yet.

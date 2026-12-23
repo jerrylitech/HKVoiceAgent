@@ -33,7 +33,7 @@ training target executes in this repository.
 
 ## Voice-agent ladder
 
-1. **SFT** on gold restored trajectories (six-segment schema).
+1. **SFT** on human-reviewed restored trajectories (six-segment schema).
 2. **GRPO** (`grpo_agent.yaml`) - trajectory-level reward (task success,
    multi-task completion) plus process rewards over planning,
    tool-selection, parameter-generation, execution-judgment and

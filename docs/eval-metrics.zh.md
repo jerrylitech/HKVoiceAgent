@@ -11,11 +11,13 @@
 |---|---|---|
 | WER | 词级编辑距离 / 参考词数 | `hkvoiceagent/eval/speech_metrics.py:wer` |
 | CER | 字符级，忽略空白 | `hkvoiceagent/eval/speech_metrics.py:cer` |
-| MER | code-switch 混合单位：CJK 按字、拉丁按词 | `hkvoiceagent/eval/speech_metrics.py:mer`（明示近似） |
+| MER | code-switch 混合单位：CJK 按字、拉丁按词；混说切片的指定指标 | `hkvoiceagent/eval/speech_metrics.py:mer`（明示近似） |
 | SEAME | SEAME 语料上的官方 code-switch 打分器 | 计划：外部打分器，榜单权威 |
 
-方言切片（Qwen3-ASR 族的 22 种中文方言）逐片上报，绝不被平均抹掉；口音
-切片来自 Common Voice。三语核心额外上报 yue / zh / en 切片与 code-switch
+WER 与 CER 只报单语切片。混说（code-switch）切片用 MER 计分，绝不对混合文本
+套 WER 或 CER：混合单位计数正是混合句需要的口径，混合后的 WER 会掩盖到底哪门
+语言出了错。方言切片（Qwen3-ASR 族的 22 种中文方言）逐片上报，绝不被平均抹掉；
+口音切片来自 Common Voice。三语核心额外上报 yue / zh / en 切片与 code-switch
 切片（`docs/language-policy.zh.md`），粤语质量单列上报，不并入笼统的中文均值。
 
 ## VAD 与判停
@@ -71,5 +73,6 @@ UTMOS、DNSMOS、NISQA（预测 MOS）与 seed-tts-eval（说话人相似度、�
 
 ## 已知缺口
 
-- 此处 MER 是近似；榜单口径以官方 SEAME 打分器为权威。
+- 此处 MER 是混说切片的指定指标，但混合单位计数是明示近似；榜单口径以官方
+  SEAME 打分器为权威。
 - 200 episode 人工套件与基线文件是计划产物；首次实测时记录。

@@ -12,9 +12,12 @@ human rubric; neither alone promotes a model.
 |---|---|---|
 | WER | word-level edit distance / reference words | `hkvoiceagent/eval/speech_metrics.py:wer` |
 | CER | character-level, whitespace-insensitive | `hkvoiceagent/eval/speech_metrics.py:cer` |
-| MER | code-switch mixed units: CJK per char, Latin per word | `hkvoiceagent/eval/speech_metrics.py:mer` (documented approximation) |
+| MER | code-switch mixed units: CJK per char, Latin per word; the designated metric for the code-switch (混说) slice | `hkvoiceagent/eval/speech_metrics.py:mer` (documented approximation) |
 | SEAME | official code-switch scorer on the SEAME corpus | plan: external scorer, leaderboard authority |
 
+WER and CER report monolingual slices. The code-switch slice is scored with
+MER, never with WER or CER over blended text: mixed-unit counting is exactly
+what a mixed sentence needs, and a blended WER hides which language broke.
 Dialect slices (22 Chinese dialects for the Qwen3-ASR family) are reported
 per slice, never averaged away; accent slices come from Common Voice. The
 trilingual core reports yue / zh / en slices plus a code-switch slice
@@ -84,7 +87,8 @@ flywheel records which mining signal produced it.
 
 ## Known gaps
 
-- MER here is an approximation; the official SEAME scorer is the authority
-  for leaderboard claims.
+- MER here is the designated code-switch metric but a documented
+  approximation of the mixed-unit counting; the official SEAME scorer is the
+  authority for leaderboard claims.
 - The 200-episode human suite and baseline files are plan artifacts; the
   first measured run records them.

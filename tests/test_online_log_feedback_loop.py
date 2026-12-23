@@ -81,26 +81,26 @@ def test_attribute_unexplained_failure_is_planning():
 
 
 def test_tiering_rules():
-    gold_row = log_row(
+    reviewed_row = log_row(
         corrections=[
             {"step": 1, "source": "engineer", "before": "a", "after": "b", "note": "reviewed"}
         ],
         outcome={"success": False, "tasks_completed": 0},
     )
-    gold = restore_trajectory(gold_row)
-    assert tier_sample(gold, "planning", "correction: reviewed") == "gold"
+    reviewed = restore_trajectory(reviewed_row)
+    assert tier_sample(reviewed, "planning", "correction: reviewed") == "human_reviewed"
 
-    # clean success: consistent signals -> silver
+    # clean success: consistent signals -> auto_attributed
     success = restore_trajectory(log_row())
-    assert tier_sample(success, None, "success") == "silver"
+    assert tier_sample(success, None, "success") == "auto_attributed"
 
-    # explained failure (tool evidence) -> silver
+    # explained failure (tool evidence) -> auto_attributed
     explained = restore_trajectory(log_row(outcome={"success": False, "tasks_completed": 0}))
-    assert tier_sample(explained, "planning", "tool nav failed") == "silver"
+    assert tier_sample(explained, "planning", "tool nav failed") == "auto_attributed"
 
-    # unexplained failure -> bronze
+    # unexplained failure -> pending_repair
     ambiguous = restore_trajectory(log_row(outcome={"success": False, "tasks_completed": 0}))
-    assert tier_sample(ambiguous, "planning", "unexplained: no signal") == "bronze"
+    assert tier_sample(ambiguous, "planning", "unexplained: no signal") == "pending_repair"
 
 
 def test_process_logs_pools():
@@ -116,5 +116,5 @@ def test_process_logs_pools():
         ),
     ]
     report = process_logs(rows)
-    assert report["counts"] == {"gold": 1, "silver": 1, "bronze": 1}
+    assert report["counts"] == {"human_reviewed": 1, "auto_attributed": 1, "pending_repair": 1}
     assert report["attributions"]["t1"]["kind"] is None
