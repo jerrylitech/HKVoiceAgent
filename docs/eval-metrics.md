@@ -10,13 +10,16 @@ human rubric; neither alone promotes a model.
 
 | Metric | Definition | Where |
 |---|---|---|
-| WER | word-level edit distance / reference words | `voiceagent/eval/speech_metrics.py:wer` |
-| CER | character-level, whitespace-insensitive | `voiceagent/eval/speech_metrics.py:cer` |
-| MER | code-switch mixed units: CJK per char, Latin per word | `voiceagent/eval/speech_metrics.py:mer` (documented approximation) |
+| WER | word-level edit distance / reference words | `hkvoiceagent/eval/speech_metrics.py:wer` |
+| CER | character-level, whitespace-insensitive | `hkvoiceagent/eval/speech_metrics.py:cer` |
+| MER | code-switch mixed units: CJK per char, Latin per word | `hkvoiceagent/eval/speech_metrics.py:mer` (documented approximation) |
 | SEAME | official code-switch scorer on the SEAME corpus | plan: external scorer, leaderboard authority |
 
 Dialect slices (22 Chinese dialects for the Qwen3-ASR family) are reported
-per slice, never averaged away; accent slices come from Common Voice.
+per slice, never averaged away; accent slices come from Common Voice. The
+trilingual core reports yue / zh / en slices plus a code-switch slice
+(`docs/language-policy.md`), so Cantonese quality is never hidden inside a
+blended Chinese number.
 
 ## Synthesis
 
@@ -33,20 +36,33 @@ promotion additionally requires the human rubric below.
 - **RTF**: decode time / audio duration, per tier.
 - **End-to-end latency**: speech stop -> first system audio.
 - **Post-stop wait**: speech stop -> final committed transcript; p50/p95/max
-  via `voiceagent/eval/speech_metrics.py:post_stop_wait`. First-class, alerted, never buried
+  via `hkvoiceagent/eval/speech_metrics.py:post_stop_wait`. First-class, alerted, never buried
   inside an average.
+- **Full-duplex gates** (docs/full-duplex.md): barge-in stop latency
+  (p50/p95/max), interruption correctness (yielded in time **and** rollback
+  accounting ran), double-talk resolution (every overlap window closes with a
+  floor decision), chime-in timing and backchannel coverage - all via
+  `hkvoiceagent/eval/duplex_interaction_metrics.py` over the duplex event log.
+  Chime-in and backchannel rates are rubric-bounded, not maximized.
+- **Language-consistency gates** (docs/language-policy.md): response-language
+  accuracy, code-switch preservation and language confusion rate via
+  `hkvoiceagent/eval/language_consistency_metrics.py` over the reply-language
+  decision log - release gates on accuracy and confusion, monitored per
+  scenario family on preservation. Rubric-bounded, not maximized: an agent
+  that answers everything in one language must not farm the confusion term.
 
 ## Automated vs human rubric
 
 Automated gates run on every candidate. The human rubric (blind A/B,
-naturalness, interruption handling, clarification appropriateness) runs on
+naturalness, interruption handling, clarification appropriateness, reply
+language fit) runs on
 the promotion slice: 5% of DPO pairs audited during labeling, and a fixed
-200-episode cockpit suite before release. Disagreement between automated
+200-episode scenario-family suite before release. Disagreement between automated
 gain and human preference blocks promotion and opens a bad-case cluster.
 
 ## Contamination checks
 
-Every training pool passes `voiceagent/data/synthetic_audio_quality_checks.py` answer-contamination against
+Every training pool passes `hkvoiceagent/data/synthetic_audio_quality_checks.py` answer-contamination against
 the eval suites (8-gram overlap <= 0.2). Eval transcripts are hashed into a
 release-pinned blocklist; a pool that trips the gate is quarantined, and the
 flywheel records which mining signal produced it.

@@ -2,14 +2,15 @@
 
 > 中文版: [training-objectives.zh.md](training-objectives.zh.md)
 
-One ladder per leg, all on verl / ms-swift-style configs under `voiceagent/train/configs/`.
+One ladder per leg, all on verl / ms-swift-style configs under `hkvoiceagent/train/configs/`.
 Configs are plan artifacts: exact trainer keys are pinned at kickoff, and no
 training target executes in this repository.
 
 ## ASR leg
 
-1. **SFT** (`sft_asr.yaml`) - Qwen3-ASR 1.7B on the released mixture: open
-   corpora plus gated synthetic cabin data. Prompt = audio manifest, target =
+1. **SFT** (`sft_asr.yaml`) - Qwen3-ASR 1.7B on the released trilingual
+   mixture: open corpora (yue / zh / en, license-gated per source) plus
+   gated synthetic long-tail data. Prompt = audio manifest, target =
    aligned transcript.
 2. **Rejection sampling** - best-of-n transcripts kept only when CER against
    the forced-alignment reference is below 0.10 and the langID gate passes;
@@ -39,6 +40,12 @@ training target executes in this repository.
    error-recovery steps; weights 0.5 / 0.5 with 0.1 per process step.
 3. **S2S post-training** - the same recipe on Qwen2.5-Omni;
    promotion gated against the cascade (`docs/model-selection.md`).
+4. **Full-duplex episodes** - duplex runs add
+   `R = 0.5 · interruption_correctness + 0.3 · double_talk_resolution + 0.2 · backchannel_coverage`,
+   graded from the harness-side event log (`docs/full-duplex.md`).
+5. **Trilingual episodes** - reply-language decisions add
+   `R = 0.5 · response_language_accuracy + 0.3 · code_switch_preservation + 0.2 · (1 − language_confusion_rate)`,
+   graded from the reply-language decision log (`docs/language-policy.md`).
 
 ## Ablation rows (planned, not defaults)
 

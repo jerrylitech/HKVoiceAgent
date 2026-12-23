@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from voiceagent.data.online_log_feedback_loop import (
+from hkvoiceagent.data.online_log_feedback_loop import (
     attribute_failure,
     process_logs,
     restore_trajectory,

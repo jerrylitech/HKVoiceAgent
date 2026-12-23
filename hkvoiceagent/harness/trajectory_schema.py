@@ -3,6 +3,11 @@
 Every online session and every harness episode serializes to this contract
 (docs/harness-sandbox.md). The flywheel restores trajectories from logs into
 the same shape, so failure attribution and credit assignment read one schema.
+Full-duplex episodes additionally carry an interleaved duplex event timeline
+(docs/full-duplex.md); turn-based episodes leave `duplex_events` empty.
+Trilingual episodes record one `LanguageDecision` per user turn: the per-segment
+language labels, the policy's reply-language decision and what the reply
+actually spoke (docs/language-policy.md).
 """
 
 from __future__ import annotations
@@ -16,6 +21,55 @@ ACTION_KINDS = (
     "execution_judgment",
     "error_recovery",
 )
+
+DUPLEX_EVENT_KINDS = (
+    # raw script events (user / agent channels)
+    "user_speech_start",
+    "user_speech_end",
+    "user_hesitation",
+    "agent_speech_start",
+    "agent_speech_end",
+    # decision events (agent / system channels)
+    "barge_in",
+    "yield_to_user",
+    "speech_committed",
+    "speech_discarded",
+    "backchannel",
+    "proactive_interjection",
+    "double_talk_start",
+    "double_talk_end",
+)
+
+
+@dataclass
+class DuplexEvent:
+    t_s: float
+    channel: str  # "user", "agent" or "system"
+    kind: str  # one of DUPLEX_EVENT_KINDS
+    detail: str = ""
+
+
+@dataclass
+class TurnSegment:
+    lang: str  # one of the trilingual inventory: yue, zh, en
+    text: str = ""
+    duration_s: float = 0.0
+
+
+@dataclass
+class UserTurn:
+    t_s: float
+    segments: list[TurnSegment] = field(default_factory=list)
+
+
+@dataclass
+class LanguageDecision:
+    """Per-turn reply-language record: policy decision vs what was said."""
+
+    turn: UserTurn
+    decided: str  # the policy's reply-language decision
+    replied: str  # the language the reply actually spoke
+    reply_plan: list[str] = field(default_factory=list)  # per-segment reply languages
 
 
 @dataclass
@@ -79,6 +133,8 @@ class Trajectory:
     feedback: list[ToolFeedback] = field(default_factory=list)
     corrections: list[Correction] = field(default_factory=list)
     outcome: Outcome | None = None
+    duplex_events: list[DuplexEvent] = field(default_factory=list)
+    language_decisions: list[LanguageDecision] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return asdict(self)

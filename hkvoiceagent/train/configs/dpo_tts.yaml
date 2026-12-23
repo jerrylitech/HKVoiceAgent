@@ -30,5 +30,5 @@ eval:
 trainer:
   nnodes: 1
   n_gpus_per_node: 8
-  project_name: voiceagent
+  project_name: hkvoiceagent
   experiment_name: dpo-tts

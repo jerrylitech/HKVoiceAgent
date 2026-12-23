@@ -1,6 +1,6 @@
 PY ?= python3
 
-.PHONY: qa lint format test typecheck plan sim funnel qc flywheel
+.PHONY: qa lint format test typecheck plan sim duplex trilingual funnel qc flywheel
 
 qa: lint
 	$(PY) -m ruff format --check .
@@ -20,19 +20,25 @@ typecheck:
 	$(PY) -m mypy
 
 plan:
-	$(PY) -m voiceagent.data.online_log_feedback_loop --dry-run
+	$(PY) -m hkvoiceagent.data.online_log_feedback_loop --dry-run
 
 funnel:
-	$(PY) -m voiceagent.data.audio_funnel --manifest artifacts/raw/manifest.jsonl --out artifacts/voice --sources artifacts/raw/sources.json
+	$(PY) -m hkvoiceagent.data.audio_funnel --manifest artifacts/raw/manifest.jsonl --out artifacts/voice --sources artifacts/raw/sources.json
 
 qc:
-	$(PY) -m voiceagent.data.synthetic_audio_quality_checks --batch artifacts/synth/batch.jsonl --eval-pool artifacts/eval/pool.jsonl --reference artifacts/voice/manifest-latest.jsonl
+	$(PY) -m hkvoiceagent.data.synthetic_audio_quality_checks --batch artifacts/synth/batch.jsonl --eval-pool artifacts/eval/pool.jsonl --reference artifacts/voice/manifest-latest.jsonl
 
 flywheel:
-	$(PY) -m voiceagent.data.online_log_feedback_loop --logs artifacts/logs/sessions.jsonl --out artifacts/flywheel
+	$(PY) -m hkvoiceagent.data.online_log_feedback_loop --logs artifacts/logs/sessions.jsonl --out artifacts/flywheel
 
 sim:
-	$(PY) -m voiceagent.harness.cockpit_simulator --seed 42 --duration 60 --profile highway
+	$(PY) -m hkvoiceagent.harness.scenario_simulator --seed 42 --duration 60 --profile highway --family cockpit
 
-# No training / serving targets execute in this repository: voiceagent/train/configs/,
-# voiceagent/telemetry/ and deploy/ are plan artifacts (docs/distributed.md).
+duplex:
+	$(PY) -m hkvoiceagent.harness.scenario_simulator --duplex --trajectory --seed 42 --duration 30 --interruptions 2
+
+trilingual:
+	$(PY) -m hkvoiceagent.harness.scenario_simulator --trilingual --trajectory --seed 42 --turns 3 --family cockpit
+
+# No training / serving targets execute in this repository: hkvoiceagent/train/configs/,
+# hkvoiceagent/telemetry/ and deploy/ are plan artifacts (docs/distributed.md).

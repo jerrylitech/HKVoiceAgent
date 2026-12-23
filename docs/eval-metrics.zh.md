@@ -9,13 +9,14 @@
 
 | 指标 | 定义 | 位置 |
 |---|---|---|
-| WER | 词级编辑距离 / 参考词数 | `voiceagent/eval/speech_metrics.py:wer` |
-| CER | 字符级，忽略空白 | `voiceagent/eval/speech_metrics.py:cer` |
-| MER | code-switch 混合单位：CJK 按字、拉丁按词 | `voiceagent/eval/speech_metrics.py:mer`（明示近似） |
+| WER | 词级编辑距离 / 参考词数 | `hkvoiceagent/eval/speech_metrics.py:wer` |
+| CER | 字符级，忽略空白 | `hkvoiceagent/eval/speech_metrics.py:cer` |
+| MER | code-switch 混合单位：CJK 按字、拉丁按词 | `hkvoiceagent/eval/speech_metrics.py:mer`（明示近似） |
 | SEAME | SEAME 语料上的官方 code-switch 打分器 | 计划：外部打分器，榜单权威 |
 
 方言切片（Qwen3-ASR 族的 22 种中文方言）逐片上报，绝不被平均抹掉；口音
-切片来自 Common Voice。
+切片来自 Common Voice。三语核心额外上报 yue / zh / en 切片与 code-switch
+切片（`docs/language-policy.zh.md`），粤语质量绝不藏在笼统的中文均值里。
 
 ## 合成
 
@@ -30,18 +31,28 @@ UTMOS、DNSMOS、NISQA（预测 MOS）与 seed-tts-eval（说话人相似度、�
 - **RTF**：解码时间 / 音频时长，逐层。
 - **端到端延迟**：语音停止 -> 系统首音频。
 - **post-stop wait**：语音停止 -> 最终提交转写；p50/p95/max 由
-  `voiceagent/eval/speech_metrics.py:post_stop_wait` 计算。一等指标、有告警，绝不埋进
+  `hkvoiceagent/eval/speech_metrics.py:post_stop_wait` 计算。一等指标、有告警，绝不埋进
   平均值。
+- **全双工发布门**（docs/full-duplex.zh.md）：barge-in 停止延迟
+  （p50/p95/max）、打断正确率（及时让出**且**回退记账已跑）、双 talk
+  解决率（每个重叠窗口都以话权决策收口）、插话时机与 backchannel 覆盖率
+  ——全部由 `hkvoiceagent/eval/duplex_interaction_metrics.py` 在双工事件日志
+  上计算。插话与 backchannel 比率受 rubric 封顶，不追求最大化。
+- **语言一致性发布门**（docs/language-policy.zh.md）：回答语言准确率、
+  语码转换保留率与语言混淆率，由 `hkvoiceagent/eval/language_consistency_metrics.py`
+  在回答语言决策日志上计算——准确率与混淆率是发布门，保留率按场景族监控。
+  受 rubric 封顶，不追求最大化：什么都用一种语言回答的 Agent 不该刷到
+  混淆率的分。
 
 ## 自动 vs 人工评分
 
-自动门跑每个候选。人工评分（盲测 A/B、自然度、打断处理、澄清恰当性）跑
-晋升切片：标注期抽检 5% DPO 配对，发布前跑固定 200 episode 座舱套件。
-自动增益与人工偏好不一致时阻断晋升，并开坏例聚类。
+自动门跑每个候选。人工评分（盲测 A/B、自然度、打断处理、澄清恰当性、
+回答语言得体性）跑晋升切片：标注期抽检 5% DPO 配对，发布前跑固定
+200 episode 场景族套件。自动增益与人工偏好不一致时阻断晋升，并开坏例聚类。
 
 ## 污染检查
 
-每个训练池经 `voiceagent/data/synthetic_audio_quality_checks.py` 对评测套件做答案污染检查（8-gram 重叠
+每个训练池经 `hkvoiceagent/data/synthetic_audio_quality_checks.py` 对评测套件做答案污染检查（8-gram 重叠
 <= 0.2）。评测转写哈希进随发布钉住的黑名单；触门的池隔离，飞轮记录产生
 它的挖掘信号。
 

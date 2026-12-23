@@ -166,8 +166,23 @@ def align_segments(
     return aligned, quarantined
 
 
+# Cantonese-specific written characters: presence tips CJK text to yue over zh
+CANTONESE_MARKERS = set("嘅咗唔喺冇佢嘢嚟咁咩啱嘅")
+
+
 def detect_language(text: str) -> str:
-    """Heuristic langID fallback: zh / en / code_switch from script ratios."""
+    """Heuristic langID fallback: yue / zh / en / code_switch from script signals.
+
+    Cantonese marker characters (嘅, 咗, 唔, ...) tip Han-only text to "yue";
+    otherwise Han -> "zh", Latin -> "en", and mixed-script text in the middle
+    band -> "code_switch". Real langID comes from the funnel's model stage
+    (docs/data-spec.md); this only fills gaps.
+    """
+    if any(c in CANTONESE_MARKERS for c in text):
+        latin = sum(1 for c in text if c.isascii() and c.isalpha())
+        if latin == 0:
+            return "yue"
+        return "code_switch"
     cjk = sum(1 for c in text if "一" <= c <= "鿿")
     latin = sum(1 for c in text if c.isascii() and c.isalpha())
     if cjk == 0:

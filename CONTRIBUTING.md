@@ -1,13 +1,13 @@
-# Contributing to VoiceAgent
+# Contributing to HK Voice Agent
 
 English | [中文](CONTRIBUTING.zh.md)
 
-Thanks for helping improve this cockpit voice-agent lifecycle pipeline.
+Thanks for helping improve this multilingual voice-agent lifecycle pipeline.
 
 ## Development setup
 
 ```bash
-git clone https://github.com/jerrylitech/VoiceAgent.git && cd VoiceAgent
+git clone https://github.com/jerrylitech/HKVoiceAgent.git && cd HKVoiceAgent
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 make qa          # CPU-only checks: lint, format, types, unit tests
@@ -22,7 +22,7 @@ never in CI.
 - **Filenames state the function.** Descriptive `snake_case`, verb-object where
   possible (`verify_dual_sim_equivalence.py`, `synthetic_audio_quality_checks.py`).
   No opaque abbreviations; standard domain acronyms (SFT, GRPO, RL, PPA) are fine.
-- **One top-level package.** All Python lives under `voiceagent/`; tests under `tests/`.
+- **One top-level package.** All Python lives under `hkvoiceagent/`; tests under `tests/`.
 - **Bilingual docs.** Every document exists as `foo.md` (English) and `foo.zh.md`
   (Chinese), cross-linked at the top. Change both in the same commit.
 - **Quality gates.** `ruff check`, `ruff format --check`, `mypy` and `pytest` must

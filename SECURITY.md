@@ -4,7 +4,7 @@ English | [中文](SECURITY.zh.md)
 
 ## Reporting a vulnerability
 
-Please report privately via [GitHub security advisories](https://github.com/jerrylitech/VoiceAgent/security/advisories/new).
+Please report privately via [GitHub security advisories](https://github.com/jerrylitech/HKVoiceAgent/security/advisories/new).
 Do not open a public issue for an unfixed vulnerability. We aim to acknowledge
 within 7 days.
 

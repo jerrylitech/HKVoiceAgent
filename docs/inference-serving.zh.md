@@ -25,8 +25,12 @@
 尾部。
 
 我们采用同一设计，并把 **post-stop wait 延迟**（语音停止到最终提交转写的
-秒数）列为一等指标：由 `voiceagent/eval/speech_metrics.py:post_stop_wait` 聚合，p95 > 3 s
-告警（`voiceagent/telemetry/alerts.yml`），每次评测与 RTF 并列上报。
+秒数）列为一等指标：由 `hkvoiceagent/eval/speech_metrics.py:post_stop_wait` 聚合，p95 > 3 s
+告警（`hkvoiceagent/telemetry/alerts.yml`），每次评测与 RTF 并列上报。
+
+提交边界（`commit_lag_s`）与全双工回退策略共享（docs/full-duplex.zh.md）：
+打断只丢弃未提交尾部、保留已提交前缀，转写状态不会在"正在说"与"被打断"
+之间分叉。
 
 ## 投机解码
 

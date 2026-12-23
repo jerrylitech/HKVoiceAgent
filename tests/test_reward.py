@@ -2,7 +2,14 @@
 
 from __future__ import annotations
 
-from voiceagent.train.reward import FAILED_TASK_CAP, asr_reward, tts_dpo_pairs, voice_agent_reward
+from hkvoiceagent.train.reward import (
+    FAILED_TASK_CAP,
+    asr_reward,
+    duplex_interaction_reward,
+    language_consistency_reward,
+    tts_dpo_pairs,
+    voice_agent_reward,
+)
 
 
 def test_asr_reward_language_gate():
@@ -57,3 +64,18 @@ def test_tts_dpo_pairs_respect_margin_and_direction():
         min_margin=0.05,
     )
     assert pairs == [("clip-a.wav", "clip-b.wav"), ("clip-f.wav", "clip-e.wav")]
+
+
+def test_duplex_interaction_reward_weights():
+    assert abs(duplex_interaction_reward(1.0, 1.0, 1.0) - 1.0) < 1e-9
+    assert abs(duplex_interaction_reward(1.0, 0.0, 0.0) - 0.5) < 1e-9
+    assert abs(duplex_interaction_reward(0.0, 1.0, 0.0) - 0.3) < 1e-9
+    assert duplex_interaction_reward(0.0, 0.0, 0.0) == 0.0
+
+
+def test_language_consistency_reward_weights():
+    assert abs(language_consistency_reward(1.0, 1.0, 0.0) - 1.0) < 1e-9
+    assert abs(language_consistency_reward(1.0, 0.0, 0.0) - 0.7) < 1e-9
+    assert abs(language_consistency_reward(0.0, 0.0, 1.0) - 0.0) < 1e-9
+    # confusion enters as its complement: half the turns confused
+    assert abs(language_consistency_reward(1.0, 1.0, 0.5) - 0.9) < 1e-9

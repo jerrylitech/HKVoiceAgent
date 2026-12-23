@@ -8,8 +8,8 @@ telemetry 为本的运维：每个会话是一棵 span 树，每个门是一个 
 ## 技术栈
 
 OpenTelemetry trace -> trace store（Parquet）；Prometheus counter /
-histogram（`voiceagent/telemetry/prometheus.yml`）；Grafana 看板；Alertmanager 路由
-（`voiceagent/telemetry/alerts.yml`）。Pushgateway 接收训练侧指标。
+histogram（`hkvoiceagent/telemetry/prometheus.yml`）；Grafana 看板；Alertmanager 路由
+（`hkvoiceagent/telemetry/alerts.yml`）。Pushgateway 接收训练侧指标。
 
 ## SLO（初始目标，计划值）
 

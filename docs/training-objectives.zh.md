@@ -2,13 +2,14 @@
 
 > English: [training-objectives.md](training-objectives.md)
 
-每条腿一个阶梯，全部落在 `voiceagent/train/configs/` 下的 verl / ms-swift 风格配置。
+每条腿一个阶梯，全部落在 `hkvoiceagent/train/configs/` 下的 verl / ms-swift 风格配置。
 配置是计划产物：确切 trainer key 在启动时钉住，本仓库不执行任何训练目标。
 
 ## ASR 腿
 
-1. **SFT**（`sft_asr.yaml`）- Qwen3-ASR 1.7B 在发布混合上训练：开放语料加
-   经门控的合成座舱数据。prompt = 音频 manifest，目标 = 对齐转写。
+1. **SFT**（`sft_asr.yaml`）- Qwen3-ASR 1.7B 在发布三语混合上训练：开放语料
+   （yue / zh / en，逐源过 license 门）加经门控的合成长尾数据。prompt = 音频
+   manifest，目标 = 对齐转写。
 2. **拒绝采样** - best-of-n 转写仅在相对强制对齐参考的 CER 低于 0.10 且
    langID 门通过时保留；保留池喂第二轮 SFT。
 3. **GRPO**（`grpo_asr.yaml`）- `R = gate(langID) · (1 − CER)`，打分前先过
@@ -33,6 +34,12 @@
    权重 0.5 / 0.5，过程每步 0.1。
 3. **S2S 后训练** - 同一配方落在 Qwen2.5-Omni；晋升以级联为
    门（`docs/model-selection.zh.md`）。
+4. **全双工 episode** - 双工运行叠加
+   `R = 0.5 · interruption_correctness + 0.3 · double_talk_resolution + 0.2 · backchannel_coverage`，
+   由 harness 侧事件日志打分（`docs/full-duplex.zh.md`）。
+5. **三语 episode** - 回答语言决策叠加
+   `R = 0.5 · 回答语言准确率 + 0.3 · 语码转换保留率 + 0.2 · (1 − 语言混淆率)`，
+   由回答语言决策日志打分（`docs/language-policy.zh.md`）。
 
 ## 消融行（计划，非默认）
 

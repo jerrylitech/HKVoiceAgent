@@ -50,10 +50,35 @@ sources:
     hours: 10000
     domain: audiobook, podcast, web video
     use: [asr_sft, asr_rl]
+  - name: wenetspeech_yue
+    url: https://github.com/ASLP-lab/WenetSpeech-Yue
+    license: CC-BY-4.0 (see corpus terms)
+    license_status: pending      # per-clip source terms need review before release
+    languages: [yue]
+    hours: 12000
+    domain: long-form Cantonese speech, noisy   # YouTube-scale Cantonese
+    use: [asr_sft, asr_rl, langid]
+  - name: cantomap
+    url: https://aclanthology.org/2020.lrec-1.355/
+    license: ELRA (see corpus terms)
+    license_status: pending      # redistribution terms need review before release
+    languages: [yue, en]
+    hours: 20
+    domain: Cantonese-English code-switched task dialogue  # Hong Kong MapTask
+    use: [asr_sft, code_switch_eval, langid]
+  - name: seame
+    url: https://catalog.ldc.upenn.edu/LDC2015S04
+    license: LDC (see corpus terms)
+    license_status: pending      # redistribution terms need review before release
+    languages: [zh, en]
+    hours: 150
+    domain: Mandarin-English code-switched conversation
+    use: [asr_sft, code_switch_eval, langid]
 
-# Long-tail cabin conditions (noise, barge-in, multi-zone, accents, anaphora,
-# ambiguous commands) are covered by synthesis + augmentation, gated by
-# voiceagent/data/synthetic_audio_quality_checks.py three preventions; no proprietary recordings are used.
+# Long-tail conditions across scenario families (noise, barge-in, multi-zone,
+# accents, trilingual code-switching, anaphora, ambiguous commands) are covered
+# by synthesis + augmentation, gated by
+# hkvoiceagent/data/synthetic_audio_quality_checks.py three preventions; no proprietary recordings are used.
 synthetic:
   generator: cosyvoice2
   qc_gates: [anti_distortion, anti_distribution_shift, anti_answer_contamination]

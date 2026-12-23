@@ -1,4 +1,4 @@
-# Plan config: scrape targets for the VoiceAgent serving / harness / flywheel stack.
+# Plan config: scrape targets for the HK Voice Agent serving / harness / flywheel stack.
 # Nothing here runs in CI; brought up with the production kickoff (docs/ops-runbook.md).
 global:
   scrape_interval: 15s
@@ -18,7 +18,7 @@ scrape_configs:
     static_configs:
       - targets: ["edge-bridge:9100"]
         labels: {tier: on-device}
-  - job_name: cockpit-sandbox
+  - job_name: scenario-sandbox
     static_configs:
       - targets: ["simulator:9110", "tool-sandbox:9111"]
   - job_name: flywheel

@@ -15,7 +15,7 @@
 - **无 analytics**：无第三方遥测 SDK；运营指标是聚合计数，不是用户行为
   画像。
 - **飞轮前 PII 脱敏**：姓名、号码、地址、车牌在轨迹还原前于日志中遮蔽；
-  脱敏失败即停止摄取（`voiceagent/telemetry/alerts.yml`）。
+  脱敏失败即停止摄取（`hkvoiceagent/telemetry/alerts.yml`）。
 
 ## 红队（攻击，每次发布前）
 

@@ -1,12 +1,12 @@
 """Closed data flywheel: restore -> attribute -> tier -> pools, over real log rows.
 
 Reads online session logs (JSONL), restores six-segment trajectories
-(voiceagent.harness.trajectory_schema), attributes each failure to one of
+(hkvoiceagent.harness.trajectory_schema), attributes each failure to one of
 five step kinds, tiers samples gold / silver / bronze and writes the training
 pool plus a quarantine list. `--dry-run` prints the stage graph instead.
 PII is desensitized upstream; a desensitization failure halts ingestion
 (docs/safety-playbook.md). Nothing trains here: pools are inputs to the
-configs in voiceagent/train/.
+configs in hkvoiceagent/train/.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ import argparse
 import json
 import pathlib
 
-from voiceagent.harness.trajectory_schema import (
+from hkvoiceagent.harness.trajectory_schema import (
     AgentAction,
     Context,
     Correction,
@@ -30,14 +30,14 @@ STAGES = [
     ("online_logs", "collect session logs; desensitize PII before anything else"),
     (
         "trajectory_restore",
-        "rebuild six-segment trajectories from logs (voiceagent/harness/trajectory_schema.py)",
+        "rebuild six-segment trajectories from logs (hkvoiceagent/harness/trajectory_schema.py)",
     ),
     (
         "failure_attribution",
         "label the failing step: planning / tool / params / judgment / recovery",
     ),
     ("quality_tiering", "tier samples gold / silver / bronze; bronze never trains directly"),
-    ("training", "SFT / rejection sampling / GRPO on tiered pools (voiceagent/train/configs/)"),
+    ("training", "SFT / rejection sampling / GRPO on tiered pools (hkvoiceagent/train/configs/)"),
     ("eval", "gated eval vs baseline; contamination checks on new pools"),
     ("canary_release", "canary traffic slice; error-budget gate decides promote or rollback"),
 ]
@@ -62,7 +62,7 @@ def build_plan() -> dict:
 
 
 def print_plan() -> None:
-    print("VoiceAgent data flywheel (dry-run plan view)")
+    print("HK Voice Agent data flywheel (dry-run plan view)")
     print()
     for index, (name, description) in enumerate(STAGES, start=1):
         print(f"  {index}. {name}: {description}")

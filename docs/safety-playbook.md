@@ -18,7 +18,7 @@ rollback mechanics themselves live in Ops (`docs/ops-runbook.md`).
   aggregate counters, not user behavior profiles.
 - **PII desensitization before the flywheel**: names, numbers, addresses and
   plates are masked in logs before trajectory restore; a desensitization
-  failure halts ingestion (`voiceagent/telemetry/alerts.yml`).
+  failure halts ingestion (`hkvoiceagent/telemetry/alerts.yml`).
 
 ## Red team (attacks, before every release)
 

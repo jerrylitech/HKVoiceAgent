@@ -4,6 +4,47 @@ English | [中文](CHANGELOG.zh.md)
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+- Full-duplex session manager (`hkvoiceagent/harness/full_duplex_session_manager.py`):
+  floor policy over timestamped channel events, barge-in yield deadline,
+  rollback of only the uncommitted speech tail, speech-eagerness-gated
+  backchannels and chime-ins.
+- Duplex interaction metrics (`hkvoiceagent/eval/duplex_interaction_metrics.py`):
+  barge-in stop latency, interruption correctness, double-talk resolution,
+  chime-in timing, backchannel coverage - and the duplex RL reward
+  `0.5/0.3/0.2` over those rates.
+- Seeded duplex scripts and duplex trajectories in the scenario simulator,
+  `make duplex` replay target, and `docs/full-duplex.md` (+ Chinese) with the
+  Layer-2 native duplex roadmap.
+- Trilingual reply-language policy (`hkvoiceagent/harness/response_language_policy.py`):
+  explicit override > dominant turn language > Hong Kong default (yue), with
+  deterministic tie-breaks over the yue / zh / en inventory.
+- Language-consistency metrics (`hkvoiceagent/eval/language_consistency_metrics.py`):
+  response-language accuracy, code-switch preservation, language confusion
+  rate - and the trilingual RL reward `0.5/0.3/0.2` over those rates.
+- Seeded trilingual turns and reply-language decision logs in the scenario
+  simulator (`make trilingual`), `docs/language-policy.md` (+ Chinese), and
+  Cantonese / code-switching corpora entries in `hkvoiceagent/data/sources.yaml`
+  (WenetSpeech-Yue, CantoMap, SEAME - license-gated like every source).
+- `docs/engineering-challenges.md` (+ Chinese): per-stage engineering
+  difficulties and pain points, key design judgments, human/AI split, expected
+  outcomes with acceptance criteria, and related docs/code across the
+  eight-stage lifecycle.
+
+### Changed
+- Project renamed to **HK Voice Agent** (repository `jerrylitech/HKVoiceAgent`,
+  Python package `voiceagent` -> `hkvoiceagent`); positioned as a Voice Agent
+  subclass (base class: Voice Agent, see the class card on the homepage).
+- Repositioned from a cockpit voice agent to a multilingual (Hong Kong
+  trilingual code-switching) voice agent: the cockpit is now one scenario
+  family (cockpit / office / daily) of the scenario simulator
+  (`hkvoiceagent/harness/scenario_simulator.py`, renamed from
+  `cockpit_simulator.py`), and every doc, config and site page follows.
+- Audio funnel langID now tags the trilingual inventory (yue / zh / en) with a
+  Cantonese-marker heuristic fallback (`hkvoiceagent/data/audio_funnel.py`).
+
 ## [0.1.0] - 2026-12-22
 
 ### Added
@@ -12,5 +53,5 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - MIT license, contributing guide, security policy, issue/PR templates.
 
 ### Changed
-- Restructured into a single top-level package (`voiceagent/`) with
+- Restructured into a single top-level package (`hkvoiceagent/`) with
   descriptive module filenames; all imports, docs and site links updated.

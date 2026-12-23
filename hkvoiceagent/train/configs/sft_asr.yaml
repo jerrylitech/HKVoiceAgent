@@ -23,11 +23,14 @@ mixture:
     n: 4
     cer_threshold: 0.10
     langid_gate: true
-  sources: [wenetspeech, gigaspeech, common_voice, librispeech, synthetic_cabin]
+  # trilingual mix: audited sources plus yue / code-switching corpora behind the
+  # license gate (docs/data-spec.md); pending sources enter only after audit
+  sources: [wenetspeech, wenetspeech_yue, gigaspeech, common_voice, librispeech,
+            cantomap, seame, synthetic]
 trainer:
   nnodes: 1
   n_gpus_per_node: 8
   total_epochs: 2
   save_freq: 200
-  project_name: voiceagent
+  project_name: hkvoiceagent
   experiment_name: sft-asr-1.7b

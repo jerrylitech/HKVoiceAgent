@@ -31,7 +31,7 @@ algorithm:
 reward:
   # reward module lands with the training kickoff; contract pinned here
   custom_reward_function:
-    path: voiceagent/train/reward_asr.py
+    path: hkvoiceagent/train/reward_asr.py
     name: compute_reward
   weights:
     langid_gate: 1.0        # hard gate: wrong language => R = 0
@@ -43,5 +43,5 @@ trainer:
   total_epochs: 1
   save_freq: 50
   test_freq: 25
-  project_name: voiceagent
+  project_name: hkvoiceagent
   experiment_name: grpo-asr

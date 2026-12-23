@@ -1,29 +1,32 @@
-# VoiceAgent
+# HK Voice Agent
 
-[![CI](https://github.com/jerrylitech/VoiceAgent/actions/workflows/ci.yml/badge.svg)](https://github.com/jerrylitech/VoiceAgent/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/downloads/)
+[![CI](https://github.com/jerrylitech/HKVoiceAgent/actions/workflows/ci.yml/badge.svg)](https://github.com/jerrylitech/HKVoiceAgent/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/downloads/)
 
 English | [中文](README.zh.md)
 
-**A production-grade factory for cockpit voice agents.**
+**A [Voice Agent](https://jerrylitech.github.io/#agent-voice) subclass: production-grade factory for multilingual (Hong Kong trilingual code-switching) voice agents.**
 
-VoiceAgent turns open speech corpora into a cockpit-style voice assistant you can trust:
+HK Voice Agent turns open speech corpora into a multilingual voice assistant you can trust:
 every lifecycle stage is reproducible from scripts and configs in this repository, with
-telemetry-first operations. The product domain is in-vehicle
-voice interaction — cabin noise, barge-in, multi-zone mic arrays, accents, multi-turn
-reference and ambiguous commands — treated as ordinary hard product conditions.
+telemetry-first operations. The product domain is Hong Kong trilingual conversation —
+Cantonese (yue), Mandarin (zh) and English (en) mixing inside a single turn ("trilingual
+code-switching"), answered in the language the user expects — with scenario families
+(cockpit, office, daily) whose hard conditions (noise, barge-in, multi-zone mic
+arrays, accents, multi-turn reference, ambiguous commands) are treated as ordinary
+product requirements. The cockpit is one scenario family, not the scope.
 
 data -> model -> training -> inference -> harness -> eval -> safety -> ops
 
 | Stage | Module | Stack |
 |---|---|---|
-| Data | `voiceagent/data/` | Ray Data audio funnel (decode -> 16 kHz mono -> silero VAD -> segment -> forced alignment -> langID -> dedup -> SNR filter -> versioned release), license-audit gate per source, closed flywheel, synthesis three-prevention QC |
-| Model | `docs/model-selection.md` | ASR: Qwen3-ASR 1.7B/0.6B, SenseVoice Small, MOSS-Transcribe-Diarize, Whisper-large-v3 teacher; TTS: CosyVoice2 (production), Higgs Audio v3 (research-only); S2S: Qwen2.5-Omni |
-| Training | `voiceagent/train/configs/` | SFT + rejection sampling; ASR GRPO `R = gate(langID)·(1−CER)`; TTS SFT+DPO (UTMOS/NISQA as offline labeler); agent GRPO with trajectory + process rewards |
+| Data | `hkvoiceagent/data/` | Ray Data audio funnel (decode -> 16 kHz mono -> silero VAD -> segment -> forced alignment -> langID -> dedup -> SNR filter -> versioned release), license-audit gate per source, closed flywheel, synthesis three-prevention QC |
+| Model | `docs/model-selection.md` | ASR: Qwen3-ASR 1.7B/0.6B (22 Chinese dialects incl. Cantonese), SenseVoice Small (yue / zh / en), MOSS-Transcribe-Diarize, Whisper-large-v3 teacher; TTS: CosyVoice2 (production; native `yue` + `zh/en` code-switch tokens), Higgs Audio v3 (research-only); S2S: Qwen2.5-Omni |
+| Training | `hkvoiceagent/train/configs/` | SFT + rejection sampling; ASR GRPO `R = gate(langID)·(1−CER)`; TTS SFT+DPO (UTMOS/NISQA as offline labeler); agent GRPO with trajectory + process rewards |
 | Inference | `docs/inference-serving.md` | SGLang-Omni MLX on-device (Apple silicon), vLLM / faster-whisper server tiers, streaming partial commit, post-stop wait as a first-class metric |
-| Harness | `voiceagent/harness/` | seeded cockpit simulator (noise, barge-in, multi-zone), tool-calling sandbox, six-segment trajectory schema, hotword biasing, diarization ≤ 8 speakers |
-| Eval | `voiceagent/eval/` | WER/CER/SEAME/MER, UTMOS/DNSMOS/NISQA/seed-tts-eval, RTF, task success, tool-call accuracy, barge-in recovery, post-stop wait, contamination checks |
+| Harness | `hkvoiceagent/harness/` | seeded scenario simulator (cockpit / office / daily families; noise, barge-in, multi-zone), trilingual turn generator + response-language policy (yue / zh / en), full-duplex session manager (floor policy, barge-in rollback), tool-calling sandbox, six-segment trajectory schema, hotword biasing, diarization ≤ 8 speakers |
+| Eval | `hkvoiceagent/eval/` | WER/CER/SEAME/MER, UTMOS/DNSMOS/NISQA/seed-tts-eval, RTF, task success, tool-call accuracy, barge-in recovery, post-stop wait, duplex interaction gates, language-consistency gates, contamination checks |
 | Safety | `docs/safety-playbook.md` | pre-release red/blue gates: voice-clone consent, deepfake misuse, audio prompt injection, PII desensitization, watermark checks; local-first privacy |
-| Ops | `voiceagent/telemetry/`, `deploy/` | OpenTelemetry, Prometheus, Grafana, SLOs, canary + rollback gates, flywheel operations, bad-case kanban |
+| Ops | `hkvoiceagent/telemetry/`, `deploy/` | OpenTelemetry, Prometheus, Grafana, SLOs, canary + rollback gates, flywheel operations, bad-case kanban |
 
 Safety sits before Ops: nothing ships until the red/blue playbook passes; canary and
 rollback gates then live in Ops.
@@ -36,7 +39,9 @@ pip install -e ".[dev]"
 make funnel    # audio funnel over a manifest: decode -> 16 kHz mono -> VAD -> align -> langID -> dedup -> SNR -> release
 make qc        # three-prevention QC over a synthetic batch: distortion, distribution shift, contamination
 make flywheel  # closed data flywheel over online logs: restore -> attribute -> tier -> pools
-make sim       # seeded cockpit episode + six-segment trajectory (JSON; no audio)
+make sim       # seeded scenario episode (family: cockpit / office / daily) + six-segment trajectory (JSON; no audio)
+make duplex    # seeded full-duplex trajectory: barge-in, rollback, backchannel decision log (JSON)
+make trilingual  # seeded trilingual turns + reply-language decision log (yue / zh / en)
 make plan      # print the flywheel stage graph + five mining signals
 make qa        # ruff check + format --check + mypy + pytest (CPU only, no network)
 ```
@@ -44,18 +49,22 @@ make qa        # ruff check + format --check + mypy + pytest (CPU only, no netwo
 The code above is the real implementation and runs on CPU: funnel, QC, flywheel
 and simulator are exercised by the test suite. Model training, serving and
 corpus-scale audio runs execute at the production kickoff —
-`voiceagent/train/configs/`, `voiceagent/telemetry/` and `deploy/` are wired
+`hkvoiceagent/train/configs/`, `hkvoiceagent/telemetry/` and `deploy/` are wired
 in there, not here. No training,
 serving or audio pipeline runs in CI. That gap is stated, not hidden.
 
 ## Design docs
 
+- `docs/engineering-challenges.md` - per-stage engineering difficulties and
+  pain points, key design judgments, human/AI split, acceptance criteria
 - `docs/data-spec.md` - audio funnel, license audit, closed flywheel, synthesis QC
 - `docs/model-selection.md` - ASR tiers, TTS line, S2S leg, speculative-decoding drafts
 - `docs/training-objectives.md` - SFT / rejection sampling / GRPO / DPO ladder, ablations
 - `docs/reward-design.md` - gated partial credit, process rewards, anti-hacking
 - `docs/inference-serving.md` - MLX edge + server tiers, streaming partial commit, unloading
-- `docs/harness-sandbox.md` - cockpit simulator, tool sandbox, trajectory schema
+- `docs/harness-sandbox.md` - scenario simulator (cockpit / office / daily families), tool sandbox, trajectory schema
+- `docs/language-policy.md` - trilingual reply-language policy, Cantonese output convention, consistency metrics
+- `docs/full-duplex.md` - orchestration-level full duplex: floor policy, barge-in rollback, duplex roadmap
 - `docs/eval-metrics.md` - metric definitions, automated vs human rubric, contamination
 - `docs/safety-playbook.md` - red/blue pre-release gates, privacy defaults
 - `docs/ops-runbook.md` - SLOs, canary/rollback, flywheel operations, bad-case mining
@@ -65,7 +74,7 @@ Every doc has a Chinese counterpart (`*.zh.md`).
 
 ## Consumers
 
-None yet. The cockpit simulator is the only workload driver; external consumers will be
+None yet. The scenario simulator is the only workload driver; external consumers will be
 added as ordinary OpenAI-compatible clients once an endpoint is actually served.
 
 ## References
@@ -90,6 +99,24 @@ added as ordinary OpenAI-compatible clients once an endpoint is actually served.
   prior art for streaming partial commit: post-stop wait 32.3s -> 2.6s on a 4m46s
   dictation (method in Voxt `docs/eval.md`), and DFlash / Distil-Whisper speculative
   drafts (`docs/inference-serving.md`).
+- Défossez, A., et al. "Moshi: a speech-text foundation model for real-time dialogue."
+  arXiv:2410.00037 (2024). Time-multiplexed full-duplex streams behind the Layer-2
+  native duplex roadmap (`docs/full-duplex.md`).
+- OpenAI. "Introducing GPT-Live-1.2." OpenAI announcement, 2026.
+  https://openai.com/index/introducing-gpt-live-1-2/. Public product reference for
+  native full-duplex voice: mid-sentence interruptions, backchannels and the
+  `speech_eagerness` pacing knob our policy mirrors (`docs/full-duplex.md`).
+- Lee, T., et al. "WenetSpeech-Yue: A Large-Scale Cantonese Speech Corpus."
+  arXiv:2509.03959 (2025). Cantonese data lineage for the yue side
+  (`docs/language-policy.md`).
+- Fung, P., et al. "CantoMap: a Cantonese MapTask Corpus." LREC 2020.
+  https://aclanthology.org/2020.lrec-1.355/. Hong Kong Cantonese-English
+  code-switching in task dialogue behind the scenario families
+  (`docs/language-policy.md`).
+- Chu, K. K. W., et al. "An Investigation of Modeling Units for Mandarin-English
+  Code-Switching Speech Recognition Using Transformer." arXiv:1811.00241 (2018).
+  Per-segment code-switching labeling behind the reply-language policy
+  (`docs/language-policy.md`).
 
 ## License
 

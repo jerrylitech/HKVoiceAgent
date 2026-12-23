@@ -1,27 +1,29 @@
-# VoiceAgent
+# HK Voice Agent
 
-[![CI](https://github.com/jerrylitech/VoiceAgent/actions/workflows/ci.yml/badge.svg)](https://github.com/jerrylitech/VoiceAgent/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/downloads/)
+[![CI](https://github.com/jerrylitech/HKVoiceAgent/actions/workflows/ci.yml/badge.svg)](https://github.com/jerrylitech/HKVoiceAgent/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/downloads/)
 
 [English](README.md) | 中文
 
-**一个座舱语音 Agent 的生产级工厂。**
+**[Voice Agent](https://jerrylitech.github.io/#agent-voice) 的派生子类：多语言（香港三语混听混说）语音 Agent 的生产级工厂。**
 
-VoiceAgent 把开放语音语料变成可信赖的座舱式语音助手：生命周期每个阶段都可由本仓库的
-脚本与配置复现，运维以 telemetry 为本。产品域是车内语音交互——座舱噪声、
-barge-in 打断、多音区麦克风阵列、口音、多轮指代与歧义指令——按正常的硬性产品条件对待。
+HK Voice Agent 把开放语音语料变成可信赖的多语言语音助手：生命周期每个阶段都可由本仓库的
+脚本与配置复现，运维以 telemetry 为本。产品域是香港三语对话——粤语（yue）、普通话（zh）、
+英语（en）在同一轮话内自由混用（"三语 code-switching"），用用户期待的语言回答——
+场景族（座舱、办公、日常）承载各自的硬性条件（噪声、barge-in 打断、多音区麦克风
+阵列、口音、多轮指代与歧义指令），按正常产品需求对待。座舱只是其中一个场景族，不是范围。
 
 data -> model -> training -> inference -> harness -> eval -> safety -> ops
 
 | 阶段 | 模块 | 技术栈 |
 |---|---|---|
-| 数据 | `voiceagent/data/` | Ray Data 音频漏斗（解码 -> 16 kHz 单声道 -> silero VAD -> 切分 -> 强制对齐 -> langID -> 去重 -> SNR 过滤 -> 版本化发布），逐源 license 审计门，数据闭环飞轮，合成三防 QC |
-| 模型 | `docs/model-selection.zh.md` | ASR：Qwen3-ASR 1.7B/0.6B、SenseVoice Small、MOSS-Transcribe-Diarize、Whisper-large-v3 教师；TTS：CosyVoice2（生产）、Higgs Audio v3（仅研究）；S2S：Qwen2.5-Omni |
-| 训练 | `voiceagent/train/configs/` | SFT + 拒绝采样；ASR GRPO `R = gate(langID)·(1−CER)`；TTS SFT+DPO（UTMOS/NISQA 仅作离线偏好标注）；agent GRPO 轨迹级 + 过程奖励 |
+| 数据 | `hkvoiceagent/data/` | Ray Data 音频漏斗（解码 -> 16 kHz 单声道 -> silero VAD -> 切分 -> 强制对齐 -> langID -> 去重 -> SNR 过滤 -> 版本化发布），逐源 license 审计门，数据闭环飞轮，合成三防 QC |
+| 模型 | `docs/model-selection.zh.md` | ASR：Qwen3-ASR 1.7B/0.6B（22 种汉语方言含粤语）、SenseVoice Small（yue / zh / en）、MOSS-Transcribe-Diarize、Whisper-large-v3 教师；TTS：CosyVoice2（生产；原生 `yue` 与 `zh/en` code-switch token）、Higgs Audio v3（仅研究）；S2S：Qwen2.5-Omni |
+| 训练 | `hkvoiceagent/train/configs/` | SFT + 拒绝采样；ASR GRPO `R = gate(langID)·(1−CER)`；TTS SFT+DPO（UTMOS/NISQA 仅作离线偏好标注）；agent GRPO 轨迹级 + 过程奖励 |
 | 推理 | `docs/inference-serving.zh.md` | SGLang-Omni MLX 端侧（Apple silicon）、vLLM / faster-whisper 服务端分层、流式部分提交、post-stop wait 一等指标 |
-| Harness | `voiceagent/harness/` | 带种子的座舱模拟器（噪声、barge-in、多音区）、工具调用沙盒、六段轨迹 schema、热词偏置、说话人分离 ≤ 8 人 |
-| 评测 | `voiceagent/eval/` | WER/CER/SEAME/MER、UTMOS/DNSMOS/NISQA/seed-tts-eval、RTF、任务成功率、工具调用准确率、barge-in 恢复率、post-stop wait、污染检查 |
+| Harness | `hkvoiceagent/harness/` | 带种子的场景模拟器（座舱 / 办公 / 日常场景族；噪声、barge-in、多音区）、三语 turn 生成 + 回答语言策略（yue / zh / en）、全双工会话管理器（话权策略、打断回退）、工具调用沙盒、六段轨迹 schema、热词偏置、说话人分离 ≤ 8 人 |
+| 评测 | `hkvoiceagent/eval/` | WER/CER/SEAME/MER、UTMOS/DNSMOS/NISQA/seed-tts-eval、RTF、任务成功率、工具调用准确率、barge-in 恢复率、post-stop wait、双工交互门、语言一致性门、污染检查 |
 | 安全 | `docs/safety-playbook.zh.md` | 发布前红蓝对抗门：声音克隆授权、深伪滥用、音频提示注入、PII 脱敏、水印检查；本地优先隐私默认 |
-| 运维 | `voiceagent/telemetry/`、`deploy/` | OpenTelemetry、Prometheus、Grafana、SLO、金丝雀 + 回滚门、飞轮运营、坏例看板 |
+| 运维 | `hkvoiceagent/telemetry/`、`deploy/` | OpenTelemetry、Prometheus、Grafana、SLO、金丝雀 + 回滚门、飞轮运营、坏例看板 |
 
 安全在运维之前：红蓝 playbook 不过就不发布；金丝雀与回滚门随后落在运维。
 
@@ -33,23 +35,29 @@ pip install -e ".[dev]"
 make funnel    # 音频漏斗跑 manifest：解码 -> 16 kHz 单声道 -> VAD -> 对齐 -> langID -> 去重 -> SNR -> 发布
 make qc        # 合成批次三防 QC：防失真、防分布漂移、防答案污染
 make flywheel  # 闭环飞轮跑在线日志：还原 -> 归因 -> 分层 -> 训练池
-make sim       # 带种子座舱事件 + 六段轨迹（JSON；无音频）
+make sim       # 带种子场景事件（场景族：座舱 / 办公 / 日常）+ 六段轨迹（JSON；无音频）
+make duplex    # 带种子全双工轨迹：打断、回退、backchannel 决策日志（JSON）
+make trilingual  # 带种子三语 turn + 回答语言决策日志（yue / zh / en）
 make plan      # 打印飞轮阶段图 + 五类挖掘信号
 make qa        # ruff check + format --check + mypy + pytest（仅 CPU，无网络）
 ```
 
 上面这些是真实实现，纯 CPU 可跑：漏斗、三防、飞轮、模拟器都由测试套件覆盖。模型训练、
-服务与语料级音频运行在生产启动时执行——`voiceagent/train/configs/`、`voiceagent/telemetry/`
+服务与语料级音频运行在生产启动时执行——`hkvoiceagent/train/configs/`、`hkvoiceagent/telemetry/`
 与 `deploy/` 在那里接线，不在此处。CI 不跑任何训练、推理或音频管线。
 
 ## 设计文档
 
+- `docs/engineering-challenges.zh.md` - 逐阶段项目难点与麻烦点、关键设计判断、
+  人与AI分工、期望结果与验收条件
 - `docs/data-spec.zh.md` - 音频漏斗、license 审计、数据闭环飞轮、合成 QC
 - `docs/model-selection.zh.md` - ASR 分层、TTS 线、S2S 第三腿、投机解码草稿
 - `docs/training-objectives.zh.md` - SFT / 拒绝采样 / GRPO / DPO 阶梯与消融
 - `docs/reward-design.zh.md` - 门控部分分、过程奖励、防 hacking
 - `docs/inference-serving.zh.md` - MLX 端侧 + 服务端分层、流式部分提交、卸载
-- `docs/harness-sandbox.zh.md` - 座舱模拟器、工具沙盒、轨迹 schema
+- `docs/harness-sandbox.zh.md` - 场景模拟器（座舱 / 办公 / 日常场景族）、工具沙盒、轨迹 schema
+- `docs/language-policy.zh.md` - 三语回答语言策略、粤语输出约定、一致性指标
+- `docs/full-duplex.zh.md` - 编排层全双工：话权策略、打断回退、双工路线图
 - `docs/eval-metrics.zh.md` - 指标定义、自动 vs 人工评分、污染检查
 - `docs/safety-playbook.zh.md` - 红蓝发布前门、隐私默认
 - `docs/ops-runbook.zh.md` - SLO、金丝雀/回滚、飞轮运营、坏例挖掘
@@ -59,7 +67,7 @@ make qa        # ruff check + format --check + mypy + pytest（仅 CPU，无网�
 
 ## 消费者
 
-暂无。座舱模拟器是唯一负载来源；真正对外服务后，外部消费者将作为普通
+暂无。场景模拟器是唯一负载来源；真正对外服务后，外部消费者将作为普通
 OpenAI-compatible 客户端接入。
 
 ## 引用
@@ -84,6 +92,21 @@ OpenAI-compatible 客户端接入。
   部分提交的公开先行工作：4 分 46 秒听写上 post-stop wait 从 32.3s 降到 2.6s（方法见
   Voxt `docs/eval.md`），以及 DFlash / Distil-Whisper 投机草稿
   （`docs/inference-serving.zh.md`）。
+- Défossez, A., et al. "Moshi: a speech-text foundation model for real-time dialogue."
+  arXiv:2410.00037 (2024)。时分复用全双工流，支撑第 2 层原生双工路线图
+  （`docs/full-duplex.zh.md`）。
+- OpenAI. "Introducing GPT-Live-1.2." OpenAI 公告, 2026.
+  https://openai.com/index/introducing-gpt-live-1-2/。原生全双工语音的公开产品
+  参照：句中打断、backchannel 与 `speech_eagerness` 节奏旋钮，我们的策略与之
+  对应（`docs/full-duplex.zh.md`）。
+- Lee, T., et al. "WenetSpeech-Yue: A Large-Scale Cantonese Speech Corpus."
+  arXiv:2509.03959 (2025)。yue 侧的粤语数据脉络（`docs/language-policy.zh.md`）。
+- Fung, P., et al. "CantoMap: a Cantonese MapTask Corpus." LREC 2020.
+  https://aclanthology.org/2020.lrec-1.355/。香港粤英 code-switching 任务对话，
+  场景族所镜像的交互形态（`docs/language-policy.zh.md`）。
+- Chu, K. K. W., et al. "An Investigation of Modeling Units for Mandarin-English
+  Code-Switching Speech Recognition Using Transformer." arXiv:1811.00241 (2018)。
+  分段级 code-switching 标注，回答语言策略所读取的形态（`docs/language-policy.zh.md`）。
 
 ## 许可证
 

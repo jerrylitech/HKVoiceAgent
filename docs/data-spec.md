@@ -2,7 +2,7 @@
 
 > 中文版: [data-spec.zh.md](data-spec.zh.md)
 
-Two data systems feed VoiceAgent: an open-corpus audio funnel and a closed
+Two data systems feed HK Voice Agent: an open-corpus audio funnel and a closed
 online-log flywheel. Both write versioned releases; nothing trains on an
 unversioned pool.
 
@@ -16,8 +16,10 @@ Stages run as `map_batches` operators with per-stage concurrency:
 4. **segment** - cut into 2-30 s utterances at VAD boundaries.
 5. **align** - whisperX / MFA forced alignment; segments without confident
    word timestamps are quarantined, not silently kept.
-6. **langID** - per-segment language tag; mixed segments routed to the
-   code-switch pool instead of being mislabeled monolingual.
+6. **langID** - per-segment language tag over the trilingual inventory
+   (yue / zh / en); mixed segments routed to the
+   code-switch pool instead of being mislabeled monolingual
+   (`docs/language-policy.md`).
 7. **dedup** - exact SHA-256 on audio, then transcript MinHash LSH (0.8).
 8. **SNR filter** - estimated SNR below the source floor is dropped.
 9. **release** - versioned manifest + Parquet views; every stage writes
@@ -25,14 +27,17 @@ Stages run as `map_batches` operators with per-stage concurrency:
 
 ## License-audit gate
 
-`voiceagent/data/sources.yaml` lists every admitted corpus with license, status and use.
+`hkvoiceagent/data/sources.yaml` lists every admitted corpus with license, status and use.
 A source with `license_status: pending` never enters a release. Raw audio is
 never redistributed; releases carry manifests and derived features only.
 WenetSpeech audio terms are reviewed per clip source before its gate flips.
+The yue / code-switching corpora (WenetSpeech-Yue, CantoMap, SEAME) enter the
+same gate: useful exactly because Hong Kong trilingual data is scarce, admitted
+only when their per-clip terms clear review.
 
 ## Closed data flywheel
 
-`voiceagent/data/online_log_feedback_loop.py` processes the loop end to end
+`hkvoiceagent/data/online_log_feedback_loop.py` processes the loop end to end
 (`--dry-run` prints the stage graph):
 
 online logs -> trajectory restore -> failure attribution -> quality-tiered
@@ -47,7 +52,7 @@ desensitized before any log enters the flywheel (`docs/safety-playbook.md`).
 
 ## Synthesis QC: three preventions
 
-`voiceagent/data/synthetic_audio_quality_checks.py` gates every synthetic / augmented batch:
+`hkvoiceagent/data/synthetic_audio_quality_checks.py` gates every synthetic / augmented batch:
 
 | Prevention | Check | Bound |
 |---|---|---|
@@ -55,17 +60,20 @@ desensitized before any log enters the flywheel (`docs/safety-playbook.md`).
 | anti-distribution-shift | KL of length-bin + langID histograms vs release | <= 0.15 each |
 | anti-answer-contamination | 8-gram overlap vs eval pool | <= 0.2 |
 
-Long-tail coverage targets: cabin noise, barge-in / interruption, multi-zone
-capture, accents, multi-turn anaphora, ambiguous commands. Synthesis uses the
-CosyVoice2 line; augmented clips keep the reference transcript or a gated
-paraphrase, never free-form rewrites.
+Long-tail coverage targets: scenario noise, barge-in / interruption, multi-zone
+capture, accents, multi-turn anaphora, ambiguous commands, trilingual
+code-switching (yue / zh / en segments inside one turn). Synthesis uses the
+CosyVoice2 line (native `yue` and `zh/en` code-switch tokens); augmented clips
+keep the reference transcript or a gated paraphrase, never free-form rewrites.
+Segment-level langID labels follow the trilingual inventory
+(`docs/language-policy.md`).
 
 ## Sample schema
 
 One manifest row: `id`, `source`, `audio_path`, `duration_s`, `sample_rate`,
 `lang`, `transcript`, `alignment` (word timestamps), `snr_db`, `zone`,
 `noise_profile`, `license_ref`, `release_version`. Trajectory pools use
-`voiceagent/harness/trajectory_schema.py` instead. SFT / RL views are generated from the release,
+`hkvoiceagent/harness/trajectory_schema.py` instead. SFT / RL views are generated from the release,
 never hand-edited.
 
 ## Honest gaps

@@ -1,12 +1,13 @@
-# Plan config: cockpit simulator + tool/function-calling sandbox pool.
+# Plan config: scenario simulator (cockpit / office / daily families) + tool/function-calling sandbox pool.
 # Images are built at the execution kickoff; replicas scale independently of GPUs.
 services:
   simulator:
-    image: voiceagent/cockpit-sim:0.1
+    image: hkvoiceagent/scenario-sim:0.1
     build: ../../harness
     environment:
       - SIM_SEED=42
       - SIM_NOISE_PROFILE=highway
+      - SIM_FAMILY=cockpit
     ports:
       - "8090:8090"   # episode script API
       - "9110:9110"   # metrics
@@ -16,12 +17,12 @@ services:
       timeout: 3s
       retries: 5
   tool-sandbox:
-    image: voiceagent/tool-sandbox:0.1
+    image: hkvoiceagent/tool-sandbox:0.1
     environment:
-      - SANDBOX_TOOLS=climate,navigation,media,phone,vehicle
+      - SANDBOX_TOOLS=climate,navigation,media,calendar,email,translate,payment,recommend
       - SANDBOX_TIMEOUT_S=10
     ports:
-      - "8091:8091"   # tool-call/return API (seeded fake vehicle state)
+      - "8091:8091"   # tool-call/return API (seeded fake state)
       - "9111:9111"   # metrics
     deploy:
       replicas: 4

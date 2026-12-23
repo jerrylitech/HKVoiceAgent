@@ -1,4 +1,4 @@
-from voiceagent.eval.speech_metrics import cer, edit_distance, mer, post_stop_wait, wer
+from hkvoiceagent.eval.speech_metrics import cer, edit_distance, mer, post_stop_wait, wer
 
 
 def test_edit_distance_basic():

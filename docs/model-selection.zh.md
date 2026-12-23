@@ -16,13 +16,17 @@
 | Whisper-large-v3 | OPD 教师 | 多语 | 仅服务端，不随产品发布 |
 
 路由：端侧层先答；服务端层对低置信片段重打分。Whisper-large-v3 是精度层的
-蒸馏教师，不是生产 endpoint——其延迟画像不符合座舱预算。
+蒸馏教师，不是生产 endpoint——其延迟画像不符合实时交互预算。三语核心每层
+都有覆盖：SenseVoice 原生支持粤语（FunAudioLLM，arXiv:2407.04051），
+Qwen3-ASR 家族的中文方言覆盖粤语（`docs/language-policy.zh.md`）。
 
 ## TTS 线
 
 CosyVoice2 做流式合成：zero-shot 说话人 prompt 仅来自已授权参考音频
 （`docs/safety-playbook.zh.md`），支持风格指令，分块流式让首音频延迟保持在
-交互预算内。偏好调优为 SFT + DPO，UTMOS / NISQA 仅作离线配对标注
+交互预算内。其 tokenizer 带原生 `yue` 与 `zh/en` / `en/zh` code-switch 语言
+token（FunAudioLLM/CosyVoice `tokenizer.py`），粤语回答与混语片段无需单独的
+方言模型即可合成。偏好调优为 SFT + DPO，UTMOS / NISQA 仅作离线配对标注
 （`docs/reward-design.zh.md` 解释为何绝不作 RL 奖励）。
 
 Higgs Audio v3（`bosonai/higgs-audio-v3-tts-4b`，Boson AI，Hugging Face model
@@ -34,7 +38,7 @@ License 禁止生产使用，故生产线仍为 CosyVoice2（Apache-2.0）。
 
 在公开基座 Qwen2.5-Omni（Qwen Team，arXiv:2503.20215，2025）上后训练。S2S 腿保留级联
 ASR -> LLM -> TTS 路径丢掉的副语言上下文（语气、迟疑、barge-in）。它与
-agent GRPO 配方共用训练（`voiceagent/train/configs/grpo_agent.yaml`），必须在任务
+agent GRPO 配方共用训练（`hkvoiceagent/train/configs/grpo_agent.yaml`），必须在任务
 成功率与 barge-in 恢复率上胜过级联才能替换任何级联层——这是诚实的门，
 因为今天 S2S 基座在纯文本工具推理上更弱。
 

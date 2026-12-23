@@ -7,7 +7,7 @@ import math
 import struct
 import wave
 
-from voiceagent.data.audio_funnel import (
+from hkvoiceagent.data.audio_funnel import (
     MANIFEST_FIELDS,
     align_segments,
     cut_segments,
@@ -56,7 +56,7 @@ def test_decode_and_resample(tmp_path):
 def test_speech_regions_find_speech_not_silence():
     samples = tone_with_noise(duration_s=6.0)
     regions = __import__(
-        "voiceagent.data.audio_funnel", fromlist=["speech_regions"]
+        "hkvoiceagent.data.audio_funnel", fromlist=["speech_regions"]
     ).speech_regions(samples, 16000)
     assert regions, "speech region expected"
     assert regions[0][0] < 2.0 and regions[0][1] > 4.0
@@ -83,6 +83,9 @@ def test_detect_language_heuristic():
     assert detect_language("turn on the lights") == "en"
     assert detect_language("打开车窗") == "zh"
     assert detect_language("打开车窗 turn on") == "code_switch"
+    # Cantonese marker characters (嘅, 冇) tip Han-only text to yue (docs/language-policy.md)
+    assert detect_language("幫我導航去最近嘅充電站") == "yue"
+    assert detect_language("有冇好食嘅茶餐廳 turn on") == "code_switch"
 
 
 def test_estimate_snr_orders_noise():

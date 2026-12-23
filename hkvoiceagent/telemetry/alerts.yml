@@ -1,6 +1,6 @@
-# Plan config: alert rules for the VoiceAgent SLOs (docs/ops-runbook.md).
+# Plan config: alert rules for the HK Voice Agent SLOs (docs/ops-runbook.md).
 groups:
-  - name: voiceagent-latency
+  - name: hkvoiceagent-latency
     rules:
       - alert: RealTimeFactorHigh
         expr: histogram_quantile(0.95, sum(rate(asr_rtf_bucket[5m])) by (le)) > 0.5
@@ -14,7 +14,7 @@ groups:
         labels: {severity: critical}
         annotations:
           summary: post-stop wait p95 above 3s - partial-commit path degraded
-  - name: voiceagent-interaction
+  - name: hkvoiceagent-interaction
     rules:
       - alert: BargeInRecoveryLow
         expr: sum(rate(barge_in_recovered_total[15m])) / sum(rate(barge_in_events_total[15m])) < 0.9
@@ -28,7 +28,7 @@ groups:
         labels: {severity: warning}
         annotations:
           summary: task success rate below 85% - freeze canary promotion
-  - name: voiceagent-flywheel
+  - name: hkvoiceagent-flywheel
     rules:
       - alert: FlywheelLag
         expr: time() - flywheel_last_release_timestamp_seconds > 7 * 24 * 3600
@@ -40,7 +40,7 @@ groups:
         labels: {severity: critical}
         annotations:
           summary: PII desensitization failed - halt flywheel ingestion
-  - name: voiceagent-canary
+  - name: hkvoiceagent-canary
     rules:
       - alert: CanaryErrorBudgetBurn
         expr: sum(rate(canary_error_total[10m])) / sum(rate(canary_request_total[10m])) > 0.02

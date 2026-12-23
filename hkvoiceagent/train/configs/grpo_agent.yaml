@@ -4,7 +4,7 @@
 data:
   train_files: artifacts/rl/agent/train.parquet
   val_files: artifacts/rl/agent/val.parquet
-  prompt_key: episode                 # cockpit_sim script + task + context
+  prompt_key: episode                 # scenario_sim script + task + context
   max_prompt_length: 4096
   max_response_length: 4096
 actor_rollout_ref:
@@ -24,7 +24,7 @@ actor_rollout_ref:
     gpu_memory_utilization: 0.6
     tensor_model_parallel_size: 2
     agent:
-      loop: voiceagent.harness.agent_loop:run_episode   # lands with the training kickoff
+      loop: hkvoiceagent.harness.agent_loop:run_episode   # lands with the training kickoff
       max_turns: 8
       sandbox: deploy/sandbox/compose.yml
   ref:
@@ -35,7 +35,7 @@ algorithm:
     kl_coef: 0.001
 reward:
   custom_reward_function:
-    path: voiceagent/train/reward_agent.py
+    path: hkvoiceagent/train/reward_agent.py
     name: compute_reward
   weights:
     trajectory: 0.5                   # task success + multi-task completion
@@ -56,5 +56,5 @@ trainer:
   total_epochs: 1
   save_freq: 50
   test_freq: 25
-  project_name: voiceagent
+  project_name: hkvoiceagent
   experiment_name: grpo-agent

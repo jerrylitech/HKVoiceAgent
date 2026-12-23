@@ -18,14 +18,20 @@ All bases are public open weights; model downloads are SHA-256-pinned
 
 Routing: the edge tier answers first; the server tier re-scores low-confidence
 segments. Whisper-large-v3 is a distillation teacher for the accuracy tier,
-not a production endpoint - its latency profile does not fit cockpit budgets.
+not a production endpoint - its latency profile does not fit the real-time
+interaction budgets. The trilingual core is covered at every tier: SenseVoice
+carries explicit yue support (FunAudioLLM, arXiv:2407.04051) and the Qwen3-ASR
+family covers Cantonese among its Chinese dialects (`docs/language-policy.md`).
 
 ## TTS line
 
 CosyVoice2 for streaming synthesis: zero-shot speaker prompts from consented
 reference audio only (`docs/safety-playbook.md`), instructable style, and
 chunked streaming so first-audio latency stays inside the interaction budget.
-Preference tuning is SFT + DPO with UTMOS / NISQA as offline pair labelers
+Its tokenizer carries native `yue` plus `zh/en` / `en/zh` code-switch language
+tokens (FunAudioLLM/CosyVoice `tokenizer.py`), so Cantonese replies and mixed
+segments are synthesized without a separate dialect model. Preference tuning is
+SFT + DPO with UTMOS / NISQA as offline pair labelers
 (`docs/reward-design.md` explains why they are never an RL reward).
 
 Higgs Audio v3 (`bosonai/higgs-audio-v3-tts-4b`, Boson AI, Hugging Face model
@@ -40,7 +46,7 @@ Post-training on the public base Qwen2.5-Omni (Qwen Team, arXiv:2503.20215, 2025
 The S2S leg keeps
 paralinguistic context (tone, hesitation, barge-in) that a cascaded
 ASR -> LLM -> TTS path discards. It is trained with the same agent GRPO
-recipe (`voiceagent/train/configs/grpo_agent.yaml`) and must beat the cascade on task
+recipe (`hkvoiceagent/train/configs/grpo_agent.yaml`) and must beat the cascade on task
 success and barge-in recovery before it replaces any cascade tier - an
 honest gate, because S2S bases are weaker at text-only tool reasoning today.
 
