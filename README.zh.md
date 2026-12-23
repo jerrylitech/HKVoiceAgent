@@ -20,7 +20,7 @@ data -> model -> training -> inference -> harness -> eval -> safety -> ops
 | 模型 | `docs/model-selection.zh.md` | ASR：Qwen3-ASR 1.7B/0.6B（22 种汉语方言含粤语）、SenseVoice Small（yue / zh / en）、MOSS-Transcribe-Diarize、Whisper-large-v3 教师；TTS：CosyVoice2（生产；原生 `yue` 与 `zh/en` code-switch token）、Higgs Audio v3（仅研究）；S2S：Qwen2.5-Omni |
 | 训练 | `hkvoiceagent/train/configs/` | SFT + 拒绝采样；ASR GRPO `R = gate(langID)·(1−CER)`；TTS SFT+DPO（UTMOS/NISQA 仅作离线偏好标注）；agent GRPO 轨迹级 + 过程奖励 |
 | 推理 | `docs/inference-serving.zh.md` | SGLang-Omni MLX 端侧（Apple silicon）、vLLM / faster-whisper 服务端分层、流式部分提交、post-stop wait 一等指标 |
-| Harness | `hkvoiceagent/harness/` | 带种子的场景模拟器（座舱 / 办公 / 日常场景族；噪声、barge-in、多音区）、三语 turn 生成 + 回答语言策略（yue / zh / en）、全双工会话管理器（话权策略、打断回退）、工具调用沙盒、六段轨迹 schema、热词偏置、说话人分离 ≤ 8 人 |
+| Harness | `hkvoiceagent/harness/` | 带种子的场景模拟器（日常 / 办公 / 座舱场景族；噪声、barge-in、多音区）、三语 turn 生成 + 回答语言策略（yue / zh / en）、全双工会话管理器（话权策略、打断回退）、工具调用沙盒、六段轨迹 schema、热词偏置、说话人分离 ≤ 8 人 |
 | 评测 | `hkvoiceagent/eval/` | WER/CER/SEAME/MER、UTMOS/DNSMOS/NISQA/seed-tts-eval、RTF、任务成功率、工具调用准确率、barge-in 恢复率、post-stop wait、双工交互门、语言一致性门、污染检查 |
 | 安全 | `docs/safety-playbook.zh.md` | 发布前红蓝对抗门：声音克隆授权、深伪滥用、音频提示注入、PII 脱敏、水印检查；本地优先隐私默认 |
 | 运维 | `hkvoiceagent/telemetry/`、`deploy/` | OpenTelemetry、Prometheus、Grafana、SLO、金丝雀 + 回滚门、飞轮运营、坏例看板 |
@@ -35,7 +35,7 @@ pip install -e ".[dev]"
 make funnel    # 音频漏斗跑 manifest：解码 -> 16 kHz 单声道 -> VAD -> 对齐 -> langID -> 去重 -> SNR -> 发布
 make qc        # 合成批次三防 QC：防失真、防分布漂移、防答案污染
 make flywheel  # 闭环飞轮跑在线日志：还原 -> 归因 -> 分层 -> 训练池
-make sim       # 带种子场景事件（场景族：座舱 / 办公 / 日常）+ 六段轨迹（JSON；无音频）
+make sim       # 带种子场景事件（场景族：日常 / 办公 / 座舱）+ 六段轨迹（JSON；无音频）
 make duplex    # 带种子全双工轨迹：打断、回退、backchannel 决策日志（JSON）
 make trilingual  # 带种子三语 turn + 回答语言决策日志（yue / zh / en）
 make plan      # 打印飞轮阶段图 + 五类挖掘信号
@@ -51,11 +51,11 @@ make qa        # ruff check + format --check + mypy + pytest（仅 CPU，无网�
 - `docs/engineering-challenges.zh.md` - 逐阶段项目难点与麻烦点、关键设计判断、
   人与AI分工、期望结果与验收条件
 - `docs/data-spec.zh.md` - 音频漏斗、license 审计、数据闭环飞轮、合成 QC
-- `docs/model-selection.zh.md` - ASR 分层、TTS 线、S2S 第三腿、投机解码草稿
+- `docs/model-selection.zh.md` - ASR 分层、TTS 线、端到端语音对话（S2S）、投机解码草稿
 - `docs/training-objectives.zh.md` - SFT / 拒绝采样 / GRPO / DPO 阶梯与消融
 - `docs/reward-design.zh.md` - 门控部分分、过程奖励、防 hacking
 - `docs/inference-serving.zh.md` - MLX 端侧 + 服务端分层、流式部分提交、卸载
-- `docs/harness-sandbox.zh.md` - 场景模拟器（座舱 / 办公 / 日常场景族）、工具沙盒、轨迹 schema
+- `docs/harness-sandbox.zh.md` - 场景模拟器（日常 / 办公 / 座舱场景族）、工具沙盒、轨迹 schema
 - `docs/language-policy.zh.md` - 三语回答语言策略、粤语输出约定、一致性指标
 - `docs/full-duplex.zh.md` - 编排层全双工：话权策略、打断回退、双工路线图
 - `docs/eval-metrics.zh.md` - 指标定义、自动 vs 人工评分、污染检查

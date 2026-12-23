@@ -24,7 +24,7 @@ parameter (see References).
 |---|---|---|
 | Floor policy | `hkvoiceagent/harness/full_duplex_session_manager.py` | barge-in -> yield within `yield_deadline_s`; roll back only the uncommitted tail (`commit_lag_s`), never the committed prefix; backchannel and chime-in gated by `speech_eagerness` + cooldown; sub-`min_overlap_s` noise blips restore the floor |
 | Event timeline | `hkvoiceagent/harness/trajectory_schema.py` | interleaved user / agent / system `DuplexEvent`s ride on the six-segment trajectory (`duplex_events`), so online logs and simulated episodes read one contract |
-| Scenario scripts | `hkvoiceagent/harness/scenario_simulator.py` | seeded duplex scripts over the scenario families (cockpit / office / daily): interruptions (one is a noise blip), a hesitation cue, a long listening-phase utterance; `make duplex` replays a fixture |
+| Scenario scripts | `hkvoiceagent/harness/scenario_simulator.py` | seeded duplex scripts over the scenario families (daily / office / cockpit): interruptions (one is a noise blip), a hesitation cue, a long listening-phase utterance; `make duplex` replays a fixture |
 | Metrics | `hkvoiceagent/eval/duplex_interaction_metrics.py` | barge-in stop latency, interruption correctness, double-talk resolution, chime-in timing, backchannel coverage |
 | Reward | `hkvoiceagent/train/reward.py` | `R = 0.5 * interruption_correctness + 0.3 * double_talk_resolution + 0.2 * backchannel_coverage`, graded from the event log, never self-reported |
 
@@ -65,7 +65,7 @@ rate.
   timing), extending the ladder in `docs/reward-design.md`.
 - Video / screen streams interleaved the same way (the GPT-Live-1.2 direction).
 
-## Honest gaps
+## Known gaps
 
 - Acoustic echo cancellation is an audio-path dependency pinned at kickoff: TTS
   output leaking into the mic is the real-world hazard, and the event-log

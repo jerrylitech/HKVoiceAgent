@@ -2,11 +2,11 @@
 
 > 中文版: [training-objectives.zh.md](training-objectives.zh.md)
 
-One ladder per leg, all on verl / ms-swift-style configs under `hkvoiceagent/train/configs/`.
+One ladder per model family, all on verl / ms-swift-style configs under `hkvoiceagent/train/configs/`.
 Configs are plan artifacts: exact trainer keys are pinned at kickoff, and no
 training target executes in this repository.
 
-## ASR leg
+## ASR ladder
 
 1. **SFT** (`sft_asr.yaml`) - Qwen3-ASR 1.7B on the released trilingual
    mixture: open corpora (yue / zh / en, license-gated per source) plus
@@ -22,16 +22,16 @@ training target executes in this repository.
 4. **OPD option** - Whisper-large-v3 as teacher for on-policy distillation;
    run a KL-gap audit first and skip OPD when the gap is near zero.
 
-## TTS leg
+## TTS ladder
 
 1. **SFT** (`dpo_tts.yaml`, `sft_stage`) - CosyVoice2 on consented,
    license-audited speaker pools.
 2. **DPO** - preference pairs labeled offline by UTMOS / NISQA with a minimum
-   margin and a 5% human audit. MOS predictors are labelers, never RL
-   rewards: they are hackable proxies, and DPO on frozen pairs cannot chase
+   margin and a 5% human audit. MOS predictors are used as labelers only, never
+   as RL rewards: they are hackable proxies, and DPO on frozen pairs cannot chase
    them online.
 
-## Voice-Agent leg
+## Voice-agent ladder
 
 1. **SFT** on gold restored trajectories (six-segment schema).
 2. **GRPO** (`grpo_agent.yaml`) - trajectory-level reward (task success,
@@ -65,7 +65,7 @@ decoupling (Sheng et al., arXiv:2409.19256, 2024) makes async server mode a
 candidate, not our default - our sizing (`docs/distributed.md`) starts
 synchronous.
 
-## Honest gaps
+## Known gaps
 
 No run in this repository has trained anything yet. Learning rates, reward
 weights and the CER threshold are contract defaults; the first measured run

@@ -11,8 +11,13 @@ unversioned pool.
 Stages run as `map_batches` operators with per-stage concurrency:
 
 1. **decode** - container decode to PCM; corrupt files dropped with counters.
-2. **resample** - 16 kHz mono, loudness-normalized.
-3. **VAD** - silero VAD speech regions; music-only and silence dropped.
+2. **resample** - 16 kHz mono, loudness-normalized. This is the single input
+   rate shared by training and inference; sources at other rates are resampled
+   once here, never again downstream.
+3. **VAD** - silero VAD speech regions (acoustic endpointing, default);
+   music-only and silence dropped. Qwen-Audio-Jev-Tiny is the candidate semantic
+   endpointing and the VAD evaluator (`docs/eval-metrics.md`); both run behind
+   the same `vad` callable signature (`hkvoiceagent/data/audio_funnel.py`).
 4. **segment** - cut into 2-30 s utterances at VAD boundaries.
 5. **align** - whisperX / MFA forced alignment; segments without confident
    word timestamps are quarantined, not silently kept.
@@ -76,7 +81,7 @@ One manifest row: `id`, `source`, `audio_path`, `duration_s`, `sample_rate`,
 `hkvoiceagent/harness/trajectory_schema.py` instead. SFT / RL views are generated from the release,
 never hand-edited.
 
-## Honest gaps
+## Known gaps
 
 - The funnel is specified, not yet executed at corpus scale; counters and
   thresholds are the contract the first run must report against.

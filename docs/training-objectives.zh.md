@@ -2,10 +2,10 @@
 
 > English: [training-objectives.md](training-objectives.md)
 
-每条腿一个阶梯，全部落在 `hkvoiceagent/train/configs/` 下的 verl / ms-swift 风格配置。
+每类模型一个阶梯，全部落在 `hkvoiceagent/train/configs/` 下的 verl / ms-swift 风格配置。
 配置是计划产物：确切 trainer key 在启动时钉住，本仓库不执行任何训练目标。
 
-## ASR 腿
+## ASR 阶梯
 
 1. **SFT**（`sft_asr.yaml`）- Qwen3-ASR 1.7B 在发布三语混合上训练：开放语料
    （yue / zh / en，逐源过 license 门）加经门控的合成长尾数据。prompt = 音频
@@ -18,7 +18,7 @@
 4. **OPD 选项** - Whisper-large-v3 作在线蒸馏教师；先跑 KL 差距审计，
    差距接近零就跳过 OPD。
 
-## TTS 腿
+## TTS 阶梯
 
 1. **SFT**（`dpo_tts.yaml` 的 `sft_stage`）- CosyVoice2 在已授权、经
    license 审计的说话人池上训练。
@@ -26,7 +26,7 @@
    抽检。MOS 预测器是标注器，绝不做 RL 奖励：它们是可被 hack 的代理，
    冻结配对上的 DPO 无法在线追逐它们。
 
-## 语音 Agent 腿
+## 语音 Agent 阶梯
 
 1. **SFT** 在 gold 还原轨迹上（六段 schema）。
 2. **GRPO**（`grpo_agent.yaml`）- 轨迹级奖励（任务成功、多任务完成）加
@@ -58,7 +58,7 @@ verl 的 rollout/trainer 解耦（Sheng et al.，arXiv:2409.19256，2024）使�
 server 模式成为候选而非默认——我们的规模测算（`docs/distributed.zh.md`）
 从同步起步。
 
-## 诚实缺口
+## 已知缺口
 
 本仓库尚无任何运行训练过任何东西。学习率、奖励权重与 CER 阈值是契约
 默认值；首次实测必须先在校验集上校准，才谈晋升。

@@ -10,8 +10,12 @@ HK Voice Agent 由两套数据系统供给：开放语料音频漏斗与在线�
 各阶段以 `map_batches` 算子运行，逐阶段并发：
 
 1. **decode** - 容器解码为 PCM；损坏文件丢弃并计数。
-2. **resample** - 16 kHz 单声道，响度归一。
-3. **VAD** - silero VAD 提取语音区间；纯音乐与静音丢弃。
+2. **resample** - 16 kHz 单声道，响度归一。训练与推理共用这一个输入采样率；
+   其他采样率的来源只在此处重采样一次，下游不再重采样。
+3. **VAD** - silero VAD 提取语音区间（声学判停，默认）；纯音乐与静音丢弃。
+   Qwen-Audio-Jev-Tiny 是候选的语义判停实现，同时作 VAD 评测器
+   （`docs/eval-metrics.zh.md`）；两者走同一个 `vad` callable 签名
+   （`hkvoiceagent/data/audio_funnel.py`）。
 4. **segment** - 在 VAD 边界切成 2-30 s 语句。
 5. **align** - whisperX / MFA 强制对齐；没有可信词级时间戳的片段隔离，
    不静默保留。
@@ -66,7 +70,7 @@ CosyVoice2 线（原生 `yue` 与 `zh/en` code-switch token）；增广片段保
 `noise_profile`、`license_ref`、`release_version`。轨迹池改用
 `hkvoiceagent/harness/trajectory_schema.py`。SFT / RL 视图由发布生成，绝不手改。
 
-## 诚实缺口
+## 已知缺口
 
 - 漏斗已定规范、尚未在语料规模上执行；计数与阈值是首次运行必须对照上报
   的契约。

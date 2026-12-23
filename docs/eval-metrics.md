@@ -21,6 +21,21 @@ trilingual core reports yue / zh / en slices plus a code-switch slice
 (`docs/language-policy.md`), so Cantonese quality is never hidden inside a
 blended Chinese number.
 
+## VAD and endpointing
+
+| Metric | Definition | Where |
+|---|---|---|
+| Boundary F1 | onset / offset within 200 ms of the reference boundary | plan: `hkvoiceagent/eval/vad_metrics.py` |
+| Frame accuracy | speech / silence frame decision vs reference | plan: same |
+| Endpoint decision latency | decision time minus reference boundary; p50/p95/max | plan: same |
+
+Reference truth is seeded scenario audio with known boundaries
+(`hkvoiceagent/harness/scenario_simulator.py`) plus MFA alignment boundaries on
+real corpora. silero VAD (acoustic endpointing) is the default VAD and one
+contestant; Qwen-Audio-Jev-Tiny (semantic endpointing, one decision per 160 ms)
+is the candidate evaluator and the A/B contestant (`docs/model-selection.md`).
+Evaluator readouts never replace the reference truth above.
+
 ## Synthesis
 
 UTMOS, DNSMOS, NISQA (predicted MOS) and seed-tts-eval (speaker similarity,
@@ -67,7 +82,7 @@ the eval suites (8-gram overlap <= 0.2). Eval transcripts are hashed into a
 release-pinned blocklist; a pool that trips the gate is quarantined, and the
 flywheel records which mining signal produced it.
 
-## Honest gaps
+## Known gaps
 
 - MER here is an approximation; the official SEAME scorer is the authority
   for leaderboard claims.

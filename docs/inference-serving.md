@@ -61,7 +61,7 @@ CosyVoice2 (`docs/model-selection.md`).
 - Hotword / dictionary biasing is applied at decode time from the user's
   consented contact and media lists, on-device.
 
-## Honest gaps
+## Known gaps
 
 - The MLX runtime path and the partial-commit reviser are specified, not
   implemented here; the Voxt numbers are their measurements, not ours.

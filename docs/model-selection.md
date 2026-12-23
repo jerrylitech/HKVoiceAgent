@@ -2,7 +2,7 @@
 
 > 中文版: [model-selection.zh.md](model-selection.zh.md)
 
-Three legs: ASR tiers, a TTS line, and end-to-end speech dialogue (S2S).
+Three model families: ASR tiers, a TTS line, and end-to-end speech dialogue (S2S).
 All bases are public open weights; model downloads are SHA-256-pinned
 (`docs/inference-serving.md`).
 
@@ -40,15 +40,26 @@ zero-shot cloning and inline emotion/prosody tags are worth measuring against
 CosyVoice2, but the Boson Higgs Audio v3 Research and Non-Commercial License bars
 production use, so the production line stays CosyVoice2 (Apache-2.0).
 
-## Third leg: end-to-end speech dialogue (S2S)
+## End-to-end speech dialogue (S2S)
 
 Post-training on the public base Qwen2.5-Omni (Qwen Team, arXiv:2503.20215, 2025).
-The S2S leg keeps
+S2S keeps
 paralinguistic context (tone, hesitation, barge-in) that a cascaded
 ASR -> LLM -> TTS path discards. It is trained with the same agent GRPO
 recipe (`hkvoiceagent/train/configs/grpo_agent.yaml`) and must beat the cascade on task
-success and barge-in recovery before it replaces any cascade tier - an
-honest gate, because S2S bases are weaker at text-only tool reasoning today.
+success and barge-in recovery before it replaces any cascade tier. S2S bases
+are weaker at text-only tool reasoning today, so the gate stays.
+
+## VAD and endpointing
+
+silero VAD stays the default VAD: acoustic endpointing, tiny footprint, runs in
+the funnel at every scale (`docs/data-spec.md`). Qwen-Audio-Jev
+(`QwenAudio/Qwen-Audio-Jev`, arXiv:2610.21614, 2026) is the candidate addition:
+Qwen-Audio-3.1-Jev-Tiny returns a structured decision over an audio window every
+160 ms, covering semantic endpointing and rolling SNR, CPU-capable. It enters
+as the VAD evaluator and the A/B contestant first (`docs/eval-metrics.md`);
+promotion to default is gated on those metrics. Weights keep their upstream
+license and pass the license gate before adoption.
 
 ## Speculative decoding drafts
 
@@ -56,7 +67,7 @@ DFlash and Distil-Whisper drafts, as public prior art from
 [sgl-project/sglang-omni](https://github.com/sgl-project/sglang-omni) (Voxt).
 Drafts are optional accelerators: acceptance rate is measured per tier before
 enabling, and a draft that lowers acceptance below the break-even point is
-disabled, not tuned forever.
+disabled.
 
 ## Selection rules
 
@@ -64,5 +75,5 @@ disabled, not tuned forever.
   before promotion; the gate lives in `docs/eval-metrics.md`.
 - Quantization tiers are validated per language: 4bit must not regress
   dialect CER beyond the agreed budget.
-- Honest gap: tier routing thresholds and draft acceptance break-evens are
+- Known gap: tier routing thresholds and draft acceptance break-evens are
   plan values until the first measured run.

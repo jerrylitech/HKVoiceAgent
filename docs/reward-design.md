@@ -103,7 +103,7 @@ minimum margin and human audit. No TTS reward is computed at rollout time.
 
 Differences we keep: no reward renormalization, and synchronous rollout first.
 
-## Honest gaps
+## Known gaps
 
 Weights (0.5 / 0.5, 0.1 per step) and the CER threshold are defaults, not
 measurements. Before production RL, calibrate on the val split: reward must

@@ -20,7 +20,7 @@
 |---|---|---|
 | 话语权策略 | `hkvoiceagent/harness/full_duplex_session_manager.py` | barge-in -> 在 `yield_deadline_s` 内让出话语权；只回滚未提交的尾部（`commit_lag_s`），绝不回滚已提交前缀；反馈词与插话由 `speech_eagerness` + 冷却期门控；低于 `min_overlap_s` 的噪声毛刺自动还回话语权 |
 | 事件时间线 | `hkvoiceagent/harness/trajectory_schema.py` | 交错的 user / agent / system `DuplexEvent` 挂在六段轨迹上（`duplex_events`），线上日志与仿真 episode 读同一契约 |
-| 场景剧本 | `hkvoiceagent/harness/scenario_simulator.py` | 基于场景族（座舱 / 办公 / 日常）的种子化双工剧本：若干插话（其一为噪声毛刺）、一次犹豫提示、一段听侧长语音；`make duplex` 回放一个固定件 |
+| 场景剧本 | `hkvoiceagent/harness/scenario_simulator.py` | 基于场景族（日常 / 办公 / 座舱）的种子化双工剧本：若干插话（其一为噪声毛刺）、一次犹豫提示、一段听侧长语音；`make duplex` 回放一个固定件 |
 | 指标 | `hkvoiceagent/eval/duplex_interaction_metrics.py` | barge-in 停止延迟、打断正确率、双讲收束、插话时机、反馈词覆盖 |
 | 奖励 | `hkvoiceagent/train/reward.py` | `R = 0.5 * 打断正确率 + 0.3 * 双讲收束 + 0.2 * 反馈词覆盖`，从事件日志判分，绝不自报 |
 
@@ -53,7 +53,7 @@
   `docs/reward-design.md` 的奖励阶梯。
 - 视频/屏幕流以同样方式交错接入（GPT-Live-1.2 的方向）。
 
-## 诚实缺口
+## 已知缺口
 
 - 声学回声消除（AEC）是启动时钉死的音频通路依赖：TTS 输出灌回麦克风是现实
   隐患，事件日志仿真只建模话语权逻辑，不建模回声。

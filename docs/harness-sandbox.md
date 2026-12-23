@@ -11,7 +11,7 @@ online logs, RL rollouts and eval.
 Pure python, no audio: it emits event scripts that an audio renderer (plan
 step) later turns into waveforms.
 
-- **Scenario families**: cockpit / office / daily - each family carries its
+- **Scenario families**: daily / office / cockpit - each family carries its
   own mic zones and a trilingual task pool, so the cockpit is one family
   among many rather than the product's scope.
 - **Noise profiles**: idle / city / highway / rain / windows_open, each with
@@ -83,7 +83,7 @@ Every episode keeps its recording reference and event script. A failed
 episode can be retried from the original recording against a new checkpoint
 without re-collecting audio - the flywheel's cheapest regression loop.
 
-## Honest gaps
+## Known gaps
 
 The audio renderer, the sandbox HTTP server and the agent loop are plan
 artifacts; today the simulator emits scripts and the schema is tested, which

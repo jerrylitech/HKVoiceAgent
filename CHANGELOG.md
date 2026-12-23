@@ -7,6 +7,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- VAD / endpointing split recorded in `docs/model-selection.md`,
+  `docs/data-spec.md` and `docs/eval-metrics.md`: silero (acoustic endpointing)
+  stays the default; Qwen-Audio-Jev-Tiny (semantic endpointing) enters as the
+  candidate VAD evaluator and A/B contestant, with boundary-F1, frame-accuracy
+  and endpoint-latency metrics. Funnel resample stage now states the shared
+  16 kHz input-rate policy.
 - Full-duplex session manager (`hkvoiceagent/harness/full_duplex_session_manager.py`):
   floor policy over timestamped channel events, barge-in yield deadline,
   rollback of only the uncommitted speech tail, speech-eagerness-gated
@@ -39,11 +45,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   subproject (base class: Voice Agent, see the class card on the homepage).
 - Repositioned from a cockpit voice agent to a multilingual (Hong Kong
   trilingual code-switching) voice agent: the cockpit is now one scenario
-  family (cockpit / office / daily) of the scenario simulator
+  family (daily / office / cockpit) of the scenario simulator
   (`hkvoiceagent/harness/scenario_simulator.py`, renamed from
   `cockpit_simulator.py`), and every doc, config and site page follows.
 - Audio funnel langID now tags the trilingual inventory (yue / zh / en) with a
   Cantonese-marker heuristic fallback (`hkvoiceagent/data/audio_funnel.py`).
+- Documentation restyled to plain engineer prose: metaphors ("legs" -> model
+  families) and aphorisms removed; scenario-family order normalized to
+  daily / office / cockpit everywhere. Site pages reorganized per stage into
+  five parts (challenges and pain points, key design judgments, human / AI
+  split, expected outcomes and acceptance criteria, docs and code); ASCII
+  diagrams replaced with SVG on the site and mermaid in the docs.
 
 ## [0.1.0] - 2026-12-22
 

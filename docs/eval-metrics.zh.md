@@ -16,7 +16,20 @@
 
 方言切片（Qwen3-ASR 族的 22 种中文方言）逐片上报，绝不被平均抹掉；口音
 切片来自 Common Voice。三语核心额外上报 yue / zh / en 切片与 code-switch
-切片（`docs/language-policy.zh.md`），粤语质量绝不藏在笼统的中文均值里。
+切片（`docs/language-policy.zh.md`），粤语质量单列上报，不并入笼统的中文均值。
+
+## VAD 与判停
+
+| 指标 | 定义 | 位置 |
+|---|---|---|
+| 边界 F1 | 起止点落在参考边界 200 ms 内 | 计划：`hkvoiceagent/eval/vad_metrics.py` |
+| 帧准确率 | 语音 / 静音逐帧判定 vs 参考 | 计划：同上 |
+| 判停延迟 | 判定时刻减参考边界；p50/p95/max | 计划：同上 |
+
+参考真值来自带种子、边界已知的场景音频（`hkvoiceagent/harness/scenario_simulator.py`）
+加真实语料上的 MFA 对齐边界。silero VAD（声学判停）是默认 VAD，也是参赛者之一；
+Qwen-Audio-Jev-Tiny（语义判停，每 160 ms 出一次判定）是候选评测器与 A/B 对拍方
+（`docs/model-selection.zh.md`）。评测器的读数不替代上面的参考真值。
 
 ## 合成
 
@@ -56,7 +69,7 @@ UTMOS、DNSMOS、NISQA（预测 MOS）与 seed-tts-eval（说话人相似度、�
 <= 0.2）。评测转写哈希进随发布钉住的黑名单；触门的池隔离，飞轮记录产生
 它的挖掘信号。
 
-## 诚实缺口
+## 已知缺口
 
 - 此处 MER 是近似；榜单口径以官方 SEAME 打分器为权威。
 - 200 episode 人工套件与基线文件是计划产物；首次实测时记录。

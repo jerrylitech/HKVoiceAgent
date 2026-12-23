@@ -7,6 +7,10 @@
 ## [Unreleased]
 
 ### 新增
+- VAD / 判停分工记入 `docs/model-selection.zh.md`、`docs/data-spec.zh.md` 与
+  `docs/eval-metrics.zh.md`：silero（声学判停）保持默认；Qwen-Audio-Jev-Tiny
+  （语义判停）进入候选 VAD 评测器与 A/B 对拍方，配套边界 F1、帧准确率与
+  判停延迟指标。漏斗 resample 阶段写明共享 16 kHz 输入采样率策略。
 - 全双工会话管理器（`hkvoiceagent/harness/full_duplex_session_manager.py`）：
   基于时间戳通道事件的话权策略、barge-in 让出期限、只回退未提交语音尾部、
   由 speech-eagerness 门控的 backchannel 与主动插话。
@@ -34,11 +38,15 @@
   `voiceagent` -> `hkvoiceagent`）；定位为 Voice Agent 的派生子项目（基类：
   Voice Agent，见个人主页的类卡片）。
 - 定位从座舱语音 agent 改为多语言（香港三语混听混说）语音 agent：座舱
-  降级为场景模拟器的一个场景族（座舱 / 办公 / 日常，模拟器由
+  降级为场景模拟器的一个场景族（日常 / 办公 / 座舱，模拟器由
   `cockpit_simulator.py` 更名为 `hkvoiceagent/harness/scenario_simulator.py`），
   所有文档、配置与站点页面同步更新。
 - 音频漏斗 langID 现在标注三语清单（yue / zh / en），带粤语标记词启发式
   兜底（`hkvoiceagent/data/audio_funnel.py`）。
+- 文档改为平实的工程师文风：去掉比喻（"腿"改"类模型"）与格言句；场景族
+  顺序统一为日常 / 办公 / 座舱。站点页逐阶段改为五段组织（项目难点与麻烦点、
+  关键设计判断、人与AI分工、期望结果与验收条件、相关文档与代码）；字符画
+  架构图在站点改为 SVG、在文档改为 mermaid。
 
 ## [0.1.0] - 2026-12-22
 

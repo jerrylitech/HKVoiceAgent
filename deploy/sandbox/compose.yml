@@ -1,4 +1,4 @@
-# Plan config: scenario simulator (cockpit / office / daily families) + tool/function-calling sandbox pool.
+# Plan config: scenario simulator (daily / office / cockpit families) + tool/function-calling sandbox pool.
 # Images are built at the execution kickoff; replicas scale independently of GPUs.
 services:
   simulator:

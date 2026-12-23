@@ -80,7 +80,7 @@ are rubric-bounded release gates (accuracy above threshold, confusion below
 threshold), while code-switch preservation is monitored per scenario family.
 Exact thresholds are set on the val split, not guessed here.
 
-## Honest gaps
+## Known gaps
 
 - Segment-level langID quality for yue/zh/en mixes is assumed from the funnel
   stage gates; a real code-switching ASR eval (SEAME-style) is the missing

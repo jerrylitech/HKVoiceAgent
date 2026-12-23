@@ -58,7 +58,7 @@ Raw audio stays on-device by default; server-side opt-in audio is deleted
 after transcript commit unless the user consents to flywheel donation, in
 which case it is desensitized and versioned. Logs retain masked text only.
 
-## Honest gaps
+## Known gaps
 
 Dashboards, the mining job and the canary controller are plan artifacts;
 the SLO table and alert rules are the contract they must implement.

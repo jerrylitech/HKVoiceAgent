@@ -23,7 +23,7 @@ data -> model -> training -> inference -> harness -> eval -> safety -> ops
 | Model | `docs/model-selection.md` | ASR: Qwen3-ASR 1.7B/0.6B (22 Chinese dialects incl. Cantonese), SenseVoice Small (yue / zh / en), MOSS-Transcribe-Diarize, Whisper-large-v3 teacher; TTS: CosyVoice2 (production; native `yue` + `zh/en` code-switch tokens), Higgs Audio v3 (research-only); S2S: Qwen2.5-Omni |
 | Training | `hkvoiceagent/train/configs/` | SFT + rejection sampling; ASR GRPO `R = gate(langID)·(1−CER)`; TTS SFT+DPO (UTMOS/NISQA as offline labeler); agent GRPO with trajectory + process rewards |
 | Inference | `docs/inference-serving.md` | SGLang-Omni MLX on-device (Apple silicon), vLLM / faster-whisper server tiers, streaming partial commit, post-stop wait as a first-class metric |
-| Harness | `hkvoiceagent/harness/` | seeded scenario simulator (cockpit / office / daily families; noise, barge-in, multi-zone), trilingual turn generator + response-language policy (yue / zh / en), full-duplex session manager (floor policy, barge-in rollback), tool-calling sandbox, six-segment trajectory schema, hotword biasing, diarization ≤ 8 speakers |
+| Harness | `hkvoiceagent/harness/` | seeded scenario simulator (daily / office / cockpit families; noise, barge-in, multi-zone), trilingual turn generator + response-language policy (yue / zh / en), full-duplex session manager (floor policy, barge-in rollback), tool-calling sandbox, six-segment trajectory schema, hotword biasing, diarization ≤ 8 speakers |
 | Eval | `hkvoiceagent/eval/` | WER/CER/SEAME/MER, UTMOS/DNSMOS/NISQA/seed-tts-eval, RTF, task success, tool-call accuracy, barge-in recovery, post-stop wait, duplex interaction gates, language-consistency gates, contamination checks |
 | Safety | `docs/safety-playbook.md` | pre-release red/blue gates: voice-clone consent, deepfake misuse, audio prompt injection, PII desensitization, watermark checks; local-first privacy |
 | Ops | `hkvoiceagent/telemetry/`, `deploy/` | OpenTelemetry, Prometheus, Grafana, SLOs, canary + rollback gates, flywheel operations, bad-case kanban |
@@ -39,7 +39,7 @@ pip install -e ".[dev]"
 make funnel    # audio funnel over a manifest: decode -> 16 kHz mono -> VAD -> align -> langID -> dedup -> SNR -> release
 make qc        # three-prevention QC over a synthetic batch: distortion, distribution shift, contamination
 make flywheel  # closed data flywheel over online logs: restore -> attribute -> tier -> pools
-make sim       # seeded scenario episode (family: cockpit / office / daily) + six-segment trajectory (JSON; no audio)
+make sim       # seeded scenario episode (family: daily / office / cockpit) + six-segment trajectory (JSON; no audio)
 make duplex    # seeded full-duplex trajectory: barge-in, rollback, backchannel decision log (JSON)
 make trilingual  # seeded trilingual turns + reply-language decision log (yue / zh / en)
 make plan      # print the flywheel stage graph + five mining signals
@@ -51,18 +51,18 @@ and simulator are exercised by the test suite. Model training, serving and
 corpus-scale audio runs execute at the production kickoff —
 `hkvoiceagent/train/configs/`, `hkvoiceagent/telemetry/` and `deploy/` are wired
 in there, not here. No training,
-serving or audio pipeline runs in CI. That gap is stated, not hidden.
+serving or audio pipeline runs in CI. That gap is documented here.
 
 ## Design docs
 
 - `docs/engineering-challenges.md` - per-stage engineering difficulties and
   pain points, key design judgments, human/AI split, acceptance criteria
 - `docs/data-spec.md` - audio funnel, license audit, closed flywheel, synthesis QC
-- `docs/model-selection.md` - ASR tiers, TTS line, S2S leg, speculative-decoding drafts
+- `docs/model-selection.md` - ASR tiers, TTS line, end-to-end speech dialogue (S2S), speculative-decoding drafts
 - `docs/training-objectives.md` - SFT / rejection sampling / GRPO / DPO ladder, ablations
 - `docs/reward-design.md` - gated partial credit, process rewards, anti-hacking
 - `docs/inference-serving.md` - MLX edge + server tiers, streaming partial commit, unloading
-- `docs/harness-sandbox.md` - scenario simulator (cockpit / office / daily families), tool sandbox, trajectory schema
+- `docs/harness-sandbox.md` - scenario simulator (daily / office / cockpit families), tool sandbox, trajectory schema
 - `docs/language-policy.md` - trilingual reply-language policy, Cantonese output convention, consistency metrics
 - `docs/full-duplex.md` - orchestration-level full duplex: floor policy, barge-in rollback, duplex roadmap
 - `docs/eval-metrics.md` - metric definitions, automated vs human rubric, contamination

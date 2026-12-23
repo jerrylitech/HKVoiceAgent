@@ -24,25 +24,25 @@ contracts the first runs must report against, not results already achieved.
   task dialogue; SEAME is Mandarin-English code-switching, not yue), and almost
   no public corpus contains genuine yue/zh/en mixing inside a single turn — the
   product's core phenomenon must be constructed, not merely collected.
-- **License minefield.** The useful corpora are exactly the license-gated ones
+- **License terms decide what ships.** The useful corpora are exactly the license-gated ones
   (ELRA / LDC / mixed CC terms). Raw audio cannot be redistributed and some
-  sources may never enter a release. Getting this wrong is legal risk, not a
-  metric risk.
-- **yue is not "just a dialect" to our tooling.** langID models routinely fold
+  sources may never enter a release. Getting this wrong is a legal risk.
+- **yue needs explicit tooling support.** langID models routinely fold
   Cantonese into zh; forced alignment and text normalization must handle
   traditional-character Cantonese written vernacular (繁体白话文) plus Latin
   words inside one utterance; a cut at the wrong code-switch boundary corrupts
   both word timestamps and language labels.
 - **Funnel attrition accounting.** Every stage drops files (corrupt, music-only,
   unaligned, duplicate, low SNR); without kept/dropped/hours counters per
-  stage, published numbers cannot be recomputed and bugs hide in averages.
+  stage, published numbers cannot be recomputed and per-stage regressions go
+  unnoticed.
 - **The long tail has to be manufactured.** Scenario noise, barge-in, multi-zone
-  capture, accents, multi-turn anaphora, ambiguous commands, trilingual mixing —
-  recordings of these conditions are near-unobtainable at scale, so synthesis is
-  the only lever, and uncontrolled synthesis poisons the pool (distortion,
+  capture, accents, multi-turn anaphora, ambiguous commands and trilingual mixing
+  are near-unobtainable as recordings at scale. Synthesis is the only way to
+  produce them, and uncontrolled synthesis poisons the pool (distortion,
   distribution drift, answer leakage into eval).
 - **Measuring data value before training.** Diversity, accuracy, difficulty
-  distribution and task coverage must be measured, not assumed; SFT and RL want
+  distribution and task coverage must be measured before use; SFT and RL want
   different slices of the same release.
 
 ### Key design judgments
@@ -92,7 +92,7 @@ contracts the first runs must report against, not results already achieved.
 `hkvoiceagent/data/synthetic_audio_quality_checks.py`,
 `hkvoiceagent/data/online_log_feedback_loop.py`.
 
-## 02 / MODEL - every tier must speak Cantonese
+## 02 / MODEL - Cantonese support at every tier
 
 ### Challenges and pain points
 
@@ -125,10 +125,10 @@ contracts the first runs must report against, not results already achieved.
   tier; SenseVoice Small carries native yue at the edge; MOSS-Transcribe-
   Diarize for diarization <= 8 speakers; Whisper-large-v3 is a teacher, never
   shipped.
-- **S2S (Qwen2.5-Omni) is the third leg, not the replacement**: it may replace
+- **S2S (Qwen2.5-Omni) supplements the cascade**: it may replace
   the cascade only if it beats it on task success and barge-in recovery inside
   the latency budget.
-- **Acceleration must be invisible**: speculative drafts (DFlash /
+- **Speculative drafts must not change outputs**: drafts (DFlash /
   Distil-Whisper style) are acceptable only with identical outputs with and
   without speculation.
 
@@ -152,7 +152,7 @@ contracts the first runs must report against, not results already achieved.
 `docs/model-selection.md`, `docs/inference-serving.md`,
 `hkvoiceagent/train/configs/`.
 
-## 03 / TRAINING - rewards that cannot be farmed
+## 03 / TRAINING - rewards and anti-hacking
 
 ### Challenges and pain points
 
@@ -216,7 +216,7 @@ contracts the first runs must report against, not results already achieved.
 `docs/training-objectives.md`, `docs/reward-design.md`,
 `hkvoiceagent/train/reward.py`, `hkvoiceagent/train/configs/`.
 
-## 04 / INFERENCE - tails, streams and silent acceleration
+## 04 / INFERENCE - tails, streaming and acceleration
 
 ### Challenges and pain points
 
@@ -230,7 +230,7 @@ contracts the first runs must report against, not results already achieved.
 - **On-device constraints.** MLX on Apple silicon with a memory budget forces
   unload-after-idle; tunnel and multi-zone audio degrade routing; every tier
   must behave under degraded conditions.
-- **Acceleration must be invisible.** Quantization, distillation and
+- **Acceleration must not change outputs.** Quantization, distillation and
   speculative decoding are acceptable only if outputs do not change (or
   change within an agreed, measured bound).
 
@@ -267,7 +267,7 @@ contracts the first runs must report against, not results already achieved.
 `docs/inference-serving.md`, `docs/distributed.md`,
 `hkvoiceagent/eval/speech_metrics.py`.
 
-## 05 / HARNESS - deterministic rehearsal of messy reality
+## 05 / HARNESS - deterministic scenario simulation
 
 ### Challenges and pain points
 
@@ -279,7 +279,7 @@ contracts the first runs must report against, not results already achieved.
 - **Genuine trilingual turns.** Mixing yue/zh/en inside one turn — not three
   monolingual turns in a trenchcoat — with correct reply-language labels, plus
   seeded faults (missing override, wrong reply language, mixed-plan collapse)
-  so the policy's failure modes are exercised, not hoped for.
+  so the policy's failure modes are exercised in training.
 - **Duplex event discipline.** Floor decisions, overlap windows, backchannel
   vs chime-in timing, eagerness gating: an ungated chatty assistant is as
   broken as a mute one, and the decision log must be complete enough to score
@@ -295,7 +295,7 @@ contracts the first runs must report against, not results already achieved.
 
 - **Determinism over lucky realism**: seeded episodes with distinct RNG
   streams per concern (scenario / duplex / trilingual); same seed -> same
-  episode. Realism comes from scenario families (cockpit / office / daily)
+  episode. Realism comes from scenario families (daily / office / cockpit)
   with per-family zones and task pools, not from randomness.
 - **Six-segment trajectory schema as the single contract**
   (`hkvoiceagent/harness/trajectory_schema.py`), with `LanguageDecision` rows
@@ -335,7 +335,7 @@ contracts the first runs must report against, not results already achieved.
 `hkvoiceagent/harness/response_language_policy.py`,
 `hkvoiceagent/harness/trajectory_schema.py`.
 
-## 06 / EVAL - metrics that cannot be farmed either
+## 06 / EVAL - metrics and anti-hacking
 
 ### Challenges and pain points
 
@@ -382,7 +382,7 @@ contracts the first runs must report against, not results already achieved.
 
 ### Expected outcomes and acceptance criteria
 
-- A gated report per leg (ASR / TTS / duplex / trilingual / task) against the
+- One gated report per area (ASR / TTS / duplex / trilingual / task) against the
   recorded baseline.
 - Every metric reproducible on any CPU from decision logs — no model
   self-report anywhere in the arithmetic.
@@ -394,7 +394,7 @@ contracts the first runs must report against, not results already achieved.
 `hkvoiceagent/eval/duplex_interaction_metrics.py`,
 `hkvoiceagent/eval/language_consistency_metrics.py`.
 
-## 07 / SAFETY - voice is an attack surface
+## 07 / SAFETY - the voice attack surface
 
 ### Challenges and pain points
 
@@ -442,7 +442,7 @@ contracts the first runs must report against, not results already achieved.
 `docs/safety-playbook.md`; `hkvoiceagent/data/online_log_feedback_loop.py`,
 `hkvoiceagent/data/synthetic_audio_quality_checks.py`.
 
-## 08 / OPS - tails, canaries and the deliberate loop
+## 08 / OPS - tails, canaries and flywheel ops
 
 ### Challenges and pain points
 
@@ -452,7 +452,7 @@ contracts the first runs must report against, not results already achieved.
 - **Canary without drama.** Voice regressions are subjective until they are
   not; error budgets and one-step rollback are the only way to ship a model
   that speaks three languages.
-- **The flywheel is an operations loop, not a script.** Online logs -> restore
+- **The flywheel is an operations loop.** Online logs -> restore
   -> attribute -> tier -> train -> eval -> canary needs human acceptance at the
   tiering step or noise compounds; the five mining signals (failed, complex,
   low-confidence, corrected, implicit-negative) need a bad-case kanban someone
@@ -486,7 +486,7 @@ contracts the first runs must report against, not results already achieved.
 
 `docs/ops-runbook.md`; `hkvoiceagent/telemetry/`, `deploy/`.
 
-## Honest gaps
+## Known gaps
 
 - The funnel is specified, not yet executed at corpus scale; every threshold
   above (CER budgets, router tiers, KL bounds) is a contract the first runs
@@ -496,5 +496,5 @@ contracts the first runs must report against, not results already achieved.
 - The S2S gate is unproven; baseline files are plan artifacts until the first
   production run; no production vehicle or fleet exists to validate against
   yet.
-- There is no knowledge-RAG leg yet — hotword biasing is the nearest
+- There is no knowledge-RAG module yet. Hotword biasing is the nearest
   retrieval-style conditioning; driving / VLA handoff stays out of scope.

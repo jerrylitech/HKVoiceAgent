@@ -58,7 +58,7 @@ steps become sandbox-bound; it is not the default.
   before scaling Ray workers.
 - Weight-sync stall: verl native sync; checkpoint resume is the recovery.
 
-## Honest gaps
+## Known gaps
 
 All estimates above are arithmetic, not measurements. The first smoke run
 replaces every estimate with a measured number before any scale-up decision.

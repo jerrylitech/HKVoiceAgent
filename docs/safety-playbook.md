@@ -50,7 +50,7 @@ rollback mechanics themselves live in Ops (`docs/ops-runbook.md`).
 3. Eval reruns (fixes must not regress task success beyond budget).
 4. Sign-off recorded in the release manifest; only then does Ops take over.
 
-## Honest gaps
+## Known gaps
 
 The probe corpus and watermark detector are plan artifacts; the gate
 procedure and privacy defaults are the binding contract from day one.
