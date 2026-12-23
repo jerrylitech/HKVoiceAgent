@@ -1,0 +1,24 @@
+# Local smoke profile: small seed data + small models to validate wiring and
+# latency magnitude. Not a quality gate (docs/eval-metrics.md).
+name: local-smoke
+seed_manifest: data/smoke/manifest.jsonl
+seed_sources: data/smoke/sources.json
+out_dir: artifacts/smoke
+
+# Deterministic tier (default, no downloads): energy VAD + manifest transcripts
+# + tone-stub TTS. The model tier (`make smoke`, --with-model) swaps in silero
+# VAD, a small ASR and Qwen3-TTS; see docs/smoke-test.md.
+vad: energy
+asr: manifest
+tts: tone-stub
+
+# Model-tier settings (used by --with-model; downloads are SHA-256-pinned per
+# docs/inference-serving.md before any production use).
+asr_model: faster-whisper
+asr_model_name: tiny
+tts_model: qwen3-tts
+tts_model_id: Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice
+tts_tokenizer_id: Qwen/Qwen3-TTS-Tokenizer-12Hz
+tts_speaker: Vivian
+
+budget_minutes: 15

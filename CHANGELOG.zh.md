@@ -7,6 +7,12 @@
 ## [Unreleased]
 
 ### 新增
+- 本地 smoke 测试方案（`docs/smoke-test.zh.md`、`make smoke` /
+  `make smoke-deterministic`）：16 kHz 三语种子语料生成器（`data/smoke/`）、
+  以回复 WAV 与六段 trajectory JSON 收口的两档 smoke 链
+  （`hkvoiceagent/harness/smoke_voice_pipeline.py`）、smoke profile 配置与
+  确定性档测试。Qwen3-TTS-12Hz 记入 `docs/model-selection.zh.md`，作为 smoke
+  合成器与 TTS A/B 对拍方。
 - VAD / 判停分工记入 `docs/model-selection.zh.md`、`docs/data-spec.zh.md` 与
   `docs/eval-metrics.zh.md`：silero（声学判停）保持默认；Qwen-Audio-Jev-Tiny
   （语义判停）进入候选 VAD 评测器与 A/B 对拍方，配套边界 F1、帧准确率与

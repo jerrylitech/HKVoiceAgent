@@ -7,6 +7,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- Local smoke test plan (`docs/smoke-test.md`, `make smoke` /
+  `make smoke-deterministic`): seeded 16 kHz trilingual corpus generator
+  (`data/smoke/`), a two-tier smoke chain
+  (`hkvoiceagent/harness/smoke_voice_pipeline.py`) ending in reply WAVs and a
+  six-segment trajectory JSON, smoke profile config and deterministic-tier
+  tests. Qwen3-TTS-12Hz joins `docs/model-selection.md` as the smoke synthesizer
+  and a TTS A/B contestant.
 - VAD / endpointing split recorded in `docs/model-selection.md`,
   `docs/data-spec.md` and `docs/eval-metrics.md`: silero (acoustic endpointing)
   stays the default; Qwen-Audio-Jev-Tiny (semantic endpointing) enters as the

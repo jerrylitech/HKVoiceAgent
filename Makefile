@@ -1,6 +1,6 @@
 PY ?= python3
 
-.PHONY: qa lint format test typecheck plan sim duplex trilingual funnel qc flywheel
+.PHONY: qa lint format test typecheck plan sim duplex trilingual funnel qc flywheel smoke smoke-deterministic
 
 qa: lint
 	$(PY) -m ruff format --check .
@@ -39,6 +39,17 @@ duplex:
 
 trilingual:
 	$(PY) -m hkvoiceagent.harness.scenario_simulator --trilingual --trajectory --seed 42 --turns 3 --family cockpit
+
+# Local smoke chain (docs/smoke-test.md). `smoke` runs the small-model tier
+# (silero VAD + small ASR + Qwen3-TTS, weights download on first run);
+# `smoke-deterministic` is the no-download tier, CPU-only and CI-safe.
+smoke:
+	$(PY) data/smoke/generate_smoke_audio.py
+	$(PY) -m hkvoiceagent.harness.smoke_voice_pipeline --profile data/smoke/smoke_profile.yaml --with-model
+
+smoke-deterministic:
+	$(PY) data/smoke/generate_smoke_audio.py
+	$(PY) -m hkvoiceagent.harness.smoke_voice_pipeline --profile data/smoke/smoke_profile.yaml
 
 # No training / serving targets execute in this repository: hkvoiceagent/train/configs/,
 # hkvoiceagent/telemetry/ and deploy/ are plan artifacts (docs/distributed.md).

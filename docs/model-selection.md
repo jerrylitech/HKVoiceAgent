@@ -40,6 +40,13 @@ zero-shot cloning and inline emotion/prosody tags are worth measuring against
 CosyVoice2, but the Boson Higgs Audio v3 Research and Non-Commercial License bars
 production use, so the production line stays CosyVoice2 (Apache-2.0).
 
+Qwen3-TTS-12Hz (`Qwen/Qwen3-TTS-12Hz-*`, QwenLM/Qwen3-TTS, arXiv:2601.15621,
+2026) is the local smoke synthesizer and a TTS A/B contestant: 0.6B / 1.7B open
+weights (Apache-2.0), 10 languages, streaming generation. Its dialect voice
+profiles carry no documented yue support, so it does not displace CosyVoice2 for
+Cantonese replies; smoke yue replies synthesize with Auto language selection and
+check wiring only (`docs/smoke-test.md`).
+
 ## End-to-end speech dialogue (S2S)
 
 Post-training on the public base Qwen2.5-Omni (Qwen Team, arXiv:2503.20215, 2025).

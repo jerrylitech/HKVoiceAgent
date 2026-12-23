@@ -34,6 +34,12 @@ card，2026）仅作研究/消融候选：对话表现力、zero-shot 克隆与�
 值得与 CosyVoice2 对照测量，但 Boson Higgs Audio v3 Research and Non-Commercial
 License 禁止生产使用，故生产线仍为 CosyVoice2（Apache-2.0）。
 
+Qwen3-TTS-12Hz（`Qwen/Qwen3-TTS-12Hz-*`，QwenLM/Qwen3-TTS，arXiv:2601.15621，
+2026）是本地 smoke 的合成器，也是 TTS A/B 对拍方：0.6B / 1.7B 开放权重
+（Apache-2.0）、10 种语言、流式合成。其方言音色没有文档化的 yue 支持，
+故不替代 CosyVoice2 合成粤语回复；smoke 的粤语回复以 Auto 语言选择合成，
+只验证接线（`docs/smoke-test.zh.md`）。
+
 ## 端到端语音对话（S2S）
 
 在公开基座 Qwen2.5-Omni（Qwen Team，arXiv:2503.20215，2025）上后训练。S2S 保留级联

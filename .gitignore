@@ -24,3 +24,8 @@ Thumbs.db
 artifacts/
 *.egg-info/
 
+# generated smoke seed outputs (data/smoke/generate_smoke_audio.py)
+data/smoke/audio/
+data/smoke/manifest.jsonl
+data/smoke/sources.json
+
