@@ -4,7 +4,7 @@
 
 [English](README.md) | 中文
 
-**[Voice Agent](https://jerrylitech.github.io/#agent-voice) 的派生子类：多语言（香港三语混听混说）语音 Agent 的生产级工厂。**
+**[Voice Agent](https://jerrylitech.github.io/#agent-voice) 的派生子项目：多语言（香港三语混听混说）语音 Agent 的生产级工厂。**
 
 HK Voice Agent 把开放语音语料变成可信赖的多语言语音助手：生命周期每个阶段都可由本仓库的
 脚本与配置复现，运维以 telemetry 为本。产品域是香港三语对话——粤语（yue）、普通话（zh）、

@@ -4,7 +4,7 @@
 
 English | [中文](README.zh.md)
 
-**A [Voice Agent](https://jerrylitech.github.io/#agent-voice) subclass: production-grade factory for multilingual (Hong Kong trilingual code-switching) voice agents.**
+**A [Voice Agent](https://jerrylitech.github.io/#agent-voice) subproject: production-grade factory for multilingual (Hong Kong trilingual code-switching) voice agents.**
 
 HK Voice Agent turns open speech corpora into a multilingual voice assistant you can trust:
 every lifecycle stage is reproducible from scripts and configs in this repository, with

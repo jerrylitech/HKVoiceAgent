@@ -31,7 +31,7 @@
 
 ### 变更
 - 项目更名为 **HK Voice Agent**（仓库 `jerrylitech/HKVoiceAgent`，Python 包
-  `voiceagent` -> `hkvoiceagent`）；定位为 Voice Agent 的派生子类（基类：
+  `voiceagent` -> `hkvoiceagent`）；定位为 Voice Agent 的派生子项目（基类：
   Voice Agent，见个人主页的类卡片）。
 - 定位从座舱语音 agent 改为多语言（香港三语混听混说）语音 agent：座舱
   降级为场景模拟器的一个场景族（座舱 / 办公 / 日常，模拟器由

@@ -36,7 +36,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 - Project renamed to **HK Voice Agent** (repository `jerrylitech/HKVoiceAgent`,
   Python package `voiceagent` -> `hkvoiceagent`); positioned as a Voice Agent
-  subclass (base class: Voice Agent, see the class card on the homepage).
+  subproject (base class: Voice Agent, see the class card on the homepage).
 - Repositioned from a cockpit voice agent to a multilingual (Hong Kong
   trilingual code-switching) voice agent: the cockpit is now one scenario
   family (cockpit / office / daily) of the scenario simulator
