@@ -49,6 +49,7 @@ from .dashboard_visual_components import (
     stage_panel,
     stage_tabs,
     subsection,
+    theme_switcher,
 )
 
 ACCEPTANCE_LABELS = {
@@ -911,6 +912,7 @@ def render_smoke_dashboard(report: dict, trajectory: dict, telemetry: dict | Non
 <header class="top">
 <h1 data-en="HK Voice Agent Dashboard" data-zh="HK Voice Agent Dashboard">HK Voice Agent Dashboard</h1>
 <div class="header-controls">
+{theme_switcher()}
 {language_switcher()}
 {account_switcher()}
 </div>

@@ -25,6 +25,14 @@ N x tool-sandbox 副本         服务：vLLM / faster-whisper 分层
 
 ## 预设 GPU 集群与负载落点
 
+`deploy/infra-baseline.yaml` 规定了统一的 8 台物理机基线（256 vCPU / 1 TiB CPU 池 + 16× H100 训练池 + 16× H100 推理池），`deploy/ray/cluster.yaml` 按节点标签将 KubeRay 池映射到对应物理池：
+
+| 物理节点池 | 服务器数 | 单台规格 | 总资源 | 网络与存储 |
+|---|---|---|---|---|
+| `cpu-pool` | 4 | 64 vCPU / 256 GiB / 0 GPU | 256 vCPU / 1 TiB | 25GbE；2 TB NVMe |
+| `gpu-train-pool` | 2 | 96 vCPU / 800 GiB / 8× H100-80G | 192 vCPU / 1.6 TiB / 16× H100 | 200G+ IB/RoCE + NVLink；>= 20 TB 共享存储 |
+| `gpu-serve-pool` | 2 | 64 vCPU / 512 GiB / 8× H100-80G | 128 vCPU / 1 TiB / 16× H100 | 25GbE+；共享只读模型权重盘 |
+
 预设集群包含用于控制、漏斗、沙盒与遥测的 CPU 节点组，以及用于训练与服务的 GPU 节点组：
 
 | 池 | Kubernetes 落点 | 单节点 CPU / 内存 | GPU | 副本 |
