@@ -29,6 +29,64 @@ harness 让语音 Agent 行为可复现：带种子的场景模拟器、工具�
 支付、推荐。给定 episode seed 调用确定；超时与错误注入可编排，让错误恢复
 步骤拿到真实训练信号。副本独立于 GPU 扩缩。
 
+## 动态记忆
+
+动态记忆分为五个存储，隐私边界各自明确：
+
+| 存储 | 作用域 | 内容 | 读写规则 |
+| --- | --- | --- | --- |
+| 工作会话记忆 | 每会话 | 轮次、当前任务、语言决策、未解决槽位 | 仅追加；挂断后清空 |
+| 显式偏好记忆 | 设备，需选择加入 | 用户语言、同意标记、工具默认值 | 写入前显式确认 |
+| 事件轨迹记忆 | 7 天，去重 | 打断事件、工具错误、语种混淆案例 | 复用前人工核验 |
+| 语义注册表 | 每发布 | 语音本体、Skill 注册表、工具 schema | 按发布钉死 hash |
+| 隐私与同意防护 | 默认拒绝 | 原始音频、用户身份、支付数据 | 永不写入；先查同意 |
+
+音频留在设备端，LLM 仅接收文本。每条轨迹钉死 `context_snapshot` hash。
+
+### 静态记忆
+
+静态记忆包含带版本、hash 固定的规范与阻塞 checklist，只包含语音 agent 应当看到的
+内容，而不是从流量中学到的上下文。checklist 属于静态记忆，不再单独设存储。Agent 按阶段
+检索，每条轨迹在 `context_snapshot` 钉死注册表 hash。
+
+固定规范（`docs/`，仅 agent 可见）：`language-policy`、`safety-playbook`、
+`harness-sandbox`。内部文档（`data-spec`、`model-selection`、`reward-design`、
+`eval-metrics`、`ops-runbook`）不进入 agent 上下文。阻塞 checklist：
+
+| Checklist | 阶段 | 阻塞规则 |
+|---|---|---|
+| `language-mirror` | 回答语言策略 | 回答语言镜像用户最后一个已提交轮次 |
+| `consent-gate` | 工具调用 | 录音或共享音频前取得显式同意 |
+| `clarify-before-tool` | 工具调用 | 缺少必填槽位时先追问澄清 |
+| `risky-tool-confirm` | 工具调用 | 支付或预订需要口头确认 |
+| `barge-in-recovery` | 全双工 | 打断后回退并恢复原任务 |
+| `refusal-escalation` | 安全 | 拒绝不安全请求并给出升级路径 |
+
+看板 Memory 区块同时展示静态记忆（计数、规范表与 checklist 表）与动态记忆各存储。
+工具（工具执行表与工具调用契约）与记忆并列展示。
+
+## MCP 网关
+
+工具暴露遵循 Model Context Protocol 形态：本地设备与服务工具
+（`device-service-tools`）、设备上下文与同意检查作为分 scope 的 stdio 服务运行；
+内部 trace store 使用 HTTP。网关规则：
+
+- **鉴权**：按服务划分 scope，工具白名单默认拒绝。
+- **Schema 钉死**：每次发布钉死 MCP 工具描述与 JSON schema hash。
+- **镜像**：每个 MCP 描述镜像为 OpenAI 工具 schema 供 agent loop 使用。
+- **隐私边界**：音频留在设备端；不暴露自由 shell 路径。
+- **审计**：每次调用记录服务、工具、scope、语言决策与 trace id。
+- **失败处理**：超时与拒绝返回带 span 的结构化结果。
+
+## Skill 注册表
+
+语音 Skill 为内部版本化流程，带触发条件与验收契约：`clarify-intent`、
+`mirror-language`、`call-tool`、`tool-error-recovery`、`barge-in-recovery`、
+`confirm-before-send`、`consent-gate`、`unsupported-language-fallback`。
+注册表按 Skill 记录版本、来源、触发与契约。研究工程工作流模式参考
+`Orchestra-Research/AI-Research-SKILLs`（MIT）；不是运行时依赖，任何 Skill
+都不绕过同意门或工具沙盒。
+
 ## 轨迹 schema（`hkvoiceagent/harness/trajectory_schema.py`）
 
 六段：**task - context - agent actions - tool feedback - 用户/工程师纠正 -

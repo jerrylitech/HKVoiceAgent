@@ -27,8 +27,8 @@ reports post-stop wait dropping from 32.3 s to 2.6 s on a 4m46s dictation
 via streaming partial commit (method in Voxt `docs/eval.md`): decode
 continuously, commit stable prefixes, revise only the unstable tail.
 
-We adopt the same design and make **post-stop wait latency** (seconds from
-speech stop to final committed transcript) a first-class metric: it is
+We adopt the same design and track **post-stop wait latency** (seconds from
+speech stop to final committed transcript): it is
 aggregated by `hkvoiceagent/eval/speech_metrics.py:post_stop_wait`, alerted at p95 > 3 s
 (`hkvoiceagent/telemetry/alerts.yml`), and reported next to RTF in every eval run.
 

@@ -47,6 +47,20 @@ training target executes in this repository.
    `R = 0.5 · response_language_accuracy + 0.3 · code_switch_preservation + 0.2 · (1 − language_confusion_rate)`,
    graded from the reply-language decision log (`docs/language-policy.md`).
 
+## Reference truth and verification anchors
+
+HK Voice Agent has no golden RTL; each family has an auditable reference anchor:
+
+- **ASR**: forced-alignment and seed transcripts gate rejection sampling
+  (CER < 0.10 plus langID) and GRPO (`R = gate(langID) · (1 − CER)`).
+- **TTS**: consented reference prompts anchor zero-shot synthesis; synthesis QC
+  checks edit similarity >= 0.85, histogram KL <= 0.15 and 8-gram overlap <= 0.2;
+  UTMOS / NISQA label DPO pairs offline and are never RL rewards.
+- **Voice agent**: seeded scenario scripts and sandbox verdicts grade episodes;
+  process rewards read the six-segment trajectory, duplex event log and
+  reply-language decision log.
+- The smoke fixture is a wiring check only and is not a quality gate.
+
 ## Ablation rows (planned, not defaults)
 
 | Row | Question |

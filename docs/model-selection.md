@@ -76,6 +76,24 @@ Drafts are optional accelerators: acceptance rate is measured per tier before
 enabling, and a draft that lowers acceptance below the break-even point is
 disabled.
 
+## Checkpoint and model management
+
+Every completed training or optimization run registers a checkpoint record:
+checkpoint id, base model, stage, step, data release, eval gate result, artifact
+path and SHA-256 digest, and status. Dashboard statuses are `superseded`,
+`kept`, `promoted` and `smoke`. Promotion requires the eval gate in
+`docs/eval-metrics.md` to beat the recorded baseline and the release checklist
+to pass; a canary checkpoint stays on a slice until traffic gates clear. The
+registry retains the current promoted checkpoint plus prior promoted
+checkpoints for one-step rollback (`docs/ops-runbook.md`).
+
+Model management is one table with one row per checkpoint: status, base model
+and license, intended use, training data release, eval evidence, limitations,
+safety gates, artifact digest, and owner / status. The smoke checkpoint is
+labelled wiring only and is not a quality gate. Dashboard Model renders the
+checkpoint registry as this model management table, with no separate card
+layout.
+
 ## Selection rules
 
 - Every swap (base, quantization, draft) must beat the recorded eval baseline

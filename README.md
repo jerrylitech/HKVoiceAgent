@@ -4,16 +4,16 @@
 
 English | [中文](README.zh.md)
 
-**A [Voice Agent](https://jerrylitech.github.io/#agent-voice) subproject: production-grade factory for multilingual (Hong Kong trilingual code-switching) voice agents.**
+**A [Voice Agent](https://jerrylitech.github.io/#agent-voice) subproject: an open lifecycle for multilingual (Hong Kong trilingual code-switching) voice agents.**
 
-HK Voice Agent turns open speech corpora into a multilingual voice assistant you can trust:
-every lifecycle stage is reproducible from scripts and configs in this repository, with
-telemetry-first operations. The product domain is Hong Kong trilingual conversation —
-Cantonese (yue), Mandarin (zh) and English (en) mixing inside a single turn ("trilingual
-code-switching"), answered in the language the user expects — with scenario families
-(daily, office, cockpit) whose hard conditions (noise, barge-in, multi-zone mic
-arrays, accents, multi-turn reference, ambiguous commands) are treated as ordinary
-product requirements. The cockpit is one scenario family, not the scope.
+HK Voice Agent turns open speech corpora into a multilingual voice assistant. Every
+lifecycle stage has scripts and configs in this repository, with telemetry-first
+operations. The product domain is Hong Kong trilingual conversation: Cantonese (yue),
+Mandarin (zh) and English (en) mixing inside a single turn ("trilingual
+code-switching"), answered in the language the user expects. Scenario families (daily,
+office, cockpit) treat hard conditions (noise, barge-in, multi-zone mic arrays, accents,
+multi-turn reference, ambiguous commands) as product requirements. The cockpit is one
+scenario family among three.
 
 data -> model -> training -> inference -> harness -> eval -> safety -> ops
 
@@ -22,14 +22,14 @@ data -> model -> training -> inference -> harness -> eval -> safety -> ops
 | Data | `hkvoiceagent/data/` | Ray Data audio funnel (decode -> 16 kHz mono -> silero VAD -> segment -> forced alignment -> langID -> dedup -> SNR filter -> versioned release), license-audit gate per source, closed flywheel, synthesis three-prevention QC |
 | Model | `docs/model-selection.md` | ASR: Qwen3-ASR 1.7B/0.6B (22 Chinese dialects incl. Cantonese), SenseVoice Small (yue / zh / en), MOSS-Transcribe-Diarize, Whisper-large-v3 teacher; TTS: CosyVoice2 (production; native `yue` + `zh/en` code-switch tokens), Qwen3-TTS-12Hz (smoke + A/B), Higgs Audio v3 (research-only); S2S: Qwen2.5-Omni |
 | Training | `hkvoiceagent/train/configs/` | SFT + rejection sampling; ASR GRPO `R = gate(langID)·(1−CER)`; TTS SFT+DPO (UTMOS/NISQA as offline labeler); agent GRPO with trajectory + process rewards |
-| Inference | `docs/inference-serving.md` | SGLang-Omni MLX on-device (Apple silicon), vLLM / faster-whisper server tiers, streaming partial commit, post-stop wait as a first-class metric |
+| Inference | `docs/inference-serving.md` | SGLang-Omni MLX on-device (Apple silicon), vLLM / faster-whisper server tiers, streaming partial commit, post-stop wait metric |
 | Harness | `hkvoiceagent/harness/` | seeded scenario simulator (daily / office / cockpit families; noise, barge-in, multi-zone), trilingual turn generator + response-language policy (yue / zh / en), full-duplex session manager (floor policy, barge-in rollback), tool-calling sandbox, six-segment trajectory schema, hotword biasing, diarization ≤ 8 speakers |
 | Eval | `hkvoiceagent/eval/` | WER/CER, code-switch MER/SEAME, UTMOS/DNSMOS/NISQA/seed-tts-eval, RTF, task success, tool-call accuracy, barge-in recovery, post-stop wait, duplex interaction gates, language-consistency gates, contamination checks |
 | Safety | `docs/safety-playbook.md` | pre-release red/blue gates: voice-clone consent, deepfake misuse, audio prompt injection, PII desensitization, watermark checks; local-first privacy |
-| Ops | `hkvoiceagent/telemetry/`, `deploy/` | OpenTelemetry, Prometheus, Grafana, SLOs, canary + rollback gates, flywheel operations, bad-case kanban |
+| Ops | `hkvoiceagent/telemetry/`, `deploy/` | OpenTelemetry, Prometheus, Grafana, SLOs, canary + rollback gates, eight-stage smoke dashboard with annotation / feedback / smoke tabs, local feedback collector, flywheel operations, bad-case kanban |
 
-Safety sits before Ops: nothing ships until the red/blue playbook passes; canary and
-rollback gates then live in Ops.
+The red/blue safety playbook (`docs/safety-playbook.md`) passes before release; canary and
+rollback gates then run in Ops.
 
 ## Quickstart
 
@@ -43,15 +43,24 @@ make sim       # seeded scenario episode (family: daily / office / cockpit) + si
 make duplex    # seeded full-duplex trajectory: barge-in, rollback, backchannel decision log (JSON)
 make trilingual  # seeded trilingual turns + reply-language decision log (yue / zh / en)
 make plan      # print the flywheel stage graph + five mining signals
+make smoke-deterministic  # no-download CPU smoke chain + eight-stage dashboard with annotation / feedback tabs
+make smoke     # small-model tier: generate audio, run pipeline, render dashboard
 make qa        # ruff check + format --check + mypy + pytest (CPU only, no network)
 ```
 
-The code above is the real implementation and runs on CPU: funnel, QC, flywheel
-and simulator are exercised by the test suite. Model training, serving and
-corpus-scale audio runs execute at the production kickoff —
-`hkvoiceagent/train/configs/`, `hkvoiceagent/telemetry/` and `deploy/` are wired
-in there, not here. No training,
-serving or audio pipeline runs in CI. That gap is documented here.
+`make test`, `make qa` and `make smoke-deterministic` run on CPU. The test suite covers
+the funnel, synthesis QC, flywheel, scenario simulator, smoke chain, dashboard telemetry,
+and feedback collector. `make smoke` adds the small-model tier. Training, serving, and
+corpus-scale audio runs use `hkvoiceagent/train/configs/`, `hkvoiceagent/telemetry/`,
+and `deploy/` at production kickoff; CI runs no training or serving job.
+
+The smoke runner writes `artifacts/smoke/dashboard.html` (eight-stage tabs with ANNOTATION,
+FEEDBACK, PEOPLE and SMOKE tabs, an account menu with demo sign-in, account switching
+and role-based tab access, and reference-scale telemetry); the FEEDBACK tab posts to the local feedback
+collector
+(`python -m hkvoiceagent.harness.user_feedback_collector serve`,
+`http://127.0.0.1:8788/feedback`). Verified consenting submissions export as augmentation
+candidates.
 
 ## Design docs
 
@@ -69,7 +78,7 @@ serving or audio pipeline runs in CI. That gap is documented here.
 - `docs/eval-metrics.md` - metric definitions, automated vs human rubric, contamination
 - `docs/smoke-test.md` - local smoke chain: seeded corpus, two tiers, acceptance criteria
 - `docs/safety-playbook.md` - red/blue pre-release gates, privacy defaults
-- `docs/ops-runbook.md` - SLOs, canary/rollback, flywheel operations, bad-case mining and response ladder, pre-launch checklist
+- `docs/ops-runbook.md` - SLOs, canary/rollback, flywheel operations, bad-case mining and response ladder, feedback collection, pre-launch checklist
 - `docs/distributed.md` - Ray / verl / vLLM topology and sizing (plan-only)
 
 Every doc has a Chinese counterpart (`*.zh.md`).

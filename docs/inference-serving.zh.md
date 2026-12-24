@@ -24,8 +24,8 @@
 2.6 s（方法见 Voxt `docs/eval.md`）：持续解码、提交稳定前缀、只修订不稳定
 尾部。
 
-我们采用同一设计，并把 **post-stop wait 延迟**（语音停止到最终提交转写的
-秒数）列为一等指标：由 `hkvoiceagent/eval/speech_metrics.py:post_stop_wait` 聚合，p95 > 3 s
+我们采用同一设计并跟踪 **post-stop wait 延迟**（语音停止到最终提交转写的
+秒数）：由 `hkvoiceagent/eval/speech_metrics.py:post_stop_wait` 聚合，p95 > 3 s
 告警（`hkvoiceagent/telemetry/alerts.yml`），每次评测与 RTF 并列上报。
 
 提交边界（`commit_lag_s`）与全双工回退策略共享（docs/full-duplex.zh.md）：

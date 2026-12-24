@@ -290,6 +290,9 @@ contracts the first runs must report against, not results already achieved.
 - **Tool safety under pressure.** The agent must call tools aggressively in
   scenarios without ever getting free-form shell; the sandbox needs a closed
   action set with deterministic gates, not an LLM's promise to behave.
+- **State outlives a turn.** Language preferences, consent flags, barge-in
+  traces and tool errors must persist across turns without turning the LLM
+  into an audio or PII store; memory needs explicit layers and write gates.
 
 ### Key design judgments
 
@@ -306,6 +309,11 @@ contracts the first runs must report against, not results already achieved.
 - **Closed tool set** (climate, navigation, media, calendar, email, translate,
   payment, recommend) — no free-form shell in any scenario; hotword biasing
   and diarization <= 8 speakers are ordinary features.
+- **Memory / MCP / skills are separate systems**
+  (`docs/harness-sandbox.md`): five memory stores with explicit consent and
+  privacy boundaries, an MCP gateway with scoped local stdio servers and the
+  internal HTTP trace store, and a versioned internal skill registry with a
+  trigger and acceptance contract per skill.
 - **Seeded fault injection** in the trilingual sims (30% override / 15% wrong
   reply / 20% mixed-plan collapse) keeps failure modes present in every run.
   In the cockpit family the assistant is the orchestrator (master-agent role)
@@ -415,9 +423,9 @@ contracts the first runs must report against, not results already achieved.
 
 ### Key design judgments
 
-- **Safety sits before Ops**: the red/blue playbook is a release gate —
-  nothing ships until it passes; canary and rollback live downstream.
-- **Local-first privacy as architecture, not policy text**: no audio leaves
+- **Safety gates precede Ops**: the red/blue playbook is a release gate;
+  canary and rollback live downstream.
+- **Local-first privacy enforced in architecture**: no audio leaves
   the device by default; the LLM stage sees text only; Keychain-style secrets;
   no analytics.
 - **PII desensitization before flywheel ingestion**; every accepted attack

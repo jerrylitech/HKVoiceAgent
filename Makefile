@@ -1,6 +1,6 @@
 PY ?= python3
 
-.PHONY: qa lint format test typecheck plan sim duplex trilingual funnel qc flywheel smoke smoke-deterministic
+.PHONY: qa lint format test typecheck plan sim duplex trilingual funnel qc flywheel smoke smoke-deterministic site-dashboard
 
 qa: lint
 	$(PY) -m ruff format --check .
@@ -50,6 +50,9 @@ smoke:
 smoke-deterministic:
 	$(PY) data/smoke/generate_smoke_audio.py
 	$(PY) -m hkvoiceagent.harness.smoke_voice_pipeline --profile data/smoke/smoke_profile.yaml
+
+site-dashboard: smoke-deterministic
+	cp artifacts/smoke/dashboard.html site/dashboard.html
 
 # No training / serving targets execute in this repository: hkvoiceagent/train/configs/,
 # hkvoiceagent/telemetry/ and deploy/ are plan artifacts (docs/distributed.md).

@@ -15,7 +15,7 @@ tts: tone-stub
 # Model-tier settings (used by --with-model; downloads are SHA-256-pinned per
 # docs/inference-serving.md before any production use).
 asr_model: faster-whisper
-asr_model_name: tiny
+asr_model_name: Systran/faster-whisper-tiny
 tts_model: qwen3-tts
 tts_model_id: Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice
 tts_tokenizer_id: Qwen/Qwen3-TTS-Tokenizer-12Hz

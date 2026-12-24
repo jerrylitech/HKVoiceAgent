@@ -4,13 +4,13 @@
 
 [English](README.md) | 中文
 
-**[Voice Agent](https://jerrylitech.github.io/#agent-voice) 的派生子项目：多语言（香港三语混听混说）语音 Agent 的生产级工厂。**
+**[Voice Agent](https://jerrylitech.github.io/#agent-voice) 的派生子项目：面向多语言（香港三语混听混说）语音 Agent 的开放生命周期。**
 
-HK Voice Agent 把开放语音语料变成可信赖的多语言语音助手：生命周期每个阶段都可由本仓库的
-脚本与配置复现，运维以 telemetry 为本。产品域是香港三语对话——粤语（yue）、普通话（zh）、
-英语（en）在同一轮话内自由混用（"三语 code-switching"），用用户期待的语言回答——
-场景族（日常、办公、座舱）承载各自的硬性条件（噪声、barge-in 打断、多音区麦克风
-阵列、口音、多轮指代与歧义指令），按正常产品需求对待。座舱只是其中一个场景族，不是范围。
+HK Voice Agent 把开放语音语料变成多语言语音助手。生命周期每个阶段都在本仓库提供脚本与配置，
+运维以 telemetry 为本。产品域是香港三语对话：粤语（yue）、普通话（zh）、英语（en）
+在同一轮话内自由混用（"三语 code-switching"），用用户期待的语言回答。场景族（日常、办公、
+座舱）把硬性条件（噪声、barge-in 打断、多音区麦克风阵列、口音、多轮指代与歧义指令）
+作为产品需求处理。座舱是三个场景族之一。
 
 data -> model -> training -> inference -> harness -> eval -> safety -> ops
 
@@ -19,13 +19,13 @@ data -> model -> training -> inference -> harness -> eval -> safety -> ops
 | 数据 | `hkvoiceagent/data/` | Ray Data 音频漏斗（解码 -> 16 kHz 单声道 -> silero VAD -> 切分 -> 强制对齐 -> langID -> 去重 -> SNR 过滤 -> 版本化发布），逐源 license 审计门，数据闭环飞轮，合成三防 QC |
 | 模型 | `docs/model-selection.zh.md` | ASR：Qwen3-ASR 1.7B/0.6B（22 种汉语方言含粤语）、SenseVoice Small（yue / zh / en）、MOSS-Transcribe-Diarize、Whisper-large-v3 教师；TTS：CosyVoice2（生产；原生 `yue` 与 `zh/en` code-switch token）、Qwen3-TTS-12Hz（smoke + A/B）、Higgs Audio v3（仅研究）；S2S：Qwen2.5-Omni |
 | 训练 | `hkvoiceagent/train/configs/` | SFT + 拒绝采样；ASR GRPO `R = gate(langID)·(1−CER)`；TTS SFT+DPO（UTMOS/NISQA 仅作离线偏好标注）；agent GRPO 轨迹级 + 过程奖励 |
-| 推理 | `docs/inference-serving.zh.md` | SGLang-Omni MLX 端侧（Apple silicon）、vLLM / faster-whisper 服务端分层、流式部分提交、post-stop wait 一等指标 |
+| 推理 | `docs/inference-serving.zh.md` | SGLang-Omni MLX 端侧（Apple silicon）、vLLM / faster-whisper 服务端分层、流式部分提交、post-stop wait 指标 |
 | Harness | `hkvoiceagent/harness/` | 带种子的场景模拟器（日常 / 办公 / 座舱场景族；噪声、barge-in、多音区）、三语 turn 生成 + 回答语言策略（yue / zh / en）、全双工会话管理器（话权策略、打断回退）、工具调用沙盒、六段轨迹 schema、热词偏置、说话人分离 ≤ 8 人 |
 | 评测 | `hkvoiceagent/eval/` | WER/CER、混说 MER/SEAME、UTMOS/DNSMOS/NISQA/seed-tts-eval、RTF、任务成功率、工具调用准确率、barge-in 恢复率、post-stop wait、双工交互门、语言一致性门、污染检查 |
 | 安全 | `docs/safety-playbook.zh.md` | 发布前红蓝对抗门：声音克隆授权、深伪滥用、音频提示注入、PII 脱敏、水印检查；本地优先隐私默认 |
-| 运维 | `hkvoiceagent/telemetry/`、`deploy/` | OpenTelemetry、Prometheus、Grafana、SLO、金丝雀 + 回滚门、飞轮运营、坏例看板 |
+| 运维 | `hkvoiceagent/telemetry/`、`deploy/` | OpenTelemetry、Prometheus、Grafana、SLO、金丝雀 + 回滚门、带标注 / 反馈 / SMOKE 标签的八阶段 smoke dashboard、本地反馈采集器、飞轮运营、坏例看板 |
 
-安全在运维之前：红蓝 playbook 不过就不发布；金丝雀与回滚门随后落在运维。
+发布前先过红蓝安全手册（`docs/safety-playbook.zh.md`）；金丝雀与回滚门随后落在运维。
 
 ## 快速开始
 
@@ -39,12 +39,21 @@ make sim       # 带种子场景事件（场景族：日常 / 办公 / 座舱）
 make duplex    # 带种子全双工轨迹：打断、回退、backchannel 决策日志（JSON）
 make trilingual  # 带种子三语 turn + 回答语言决策日志（yue / zh / en）
 make plan      # 打印飞轮阶段图 + 五类挖掘信号
+make smoke-deterministic  # 无下载 CPU smoke 链路 + 带标注 / 反馈标签的八阶段 dashboard
+make smoke     # 小模型档：生成音频、运行链路、渲染 dashboard
 make qa        # ruff check + format --check + mypy + pytest（仅 CPU，无网络）
 ```
 
-上面这些是真实实现，纯 CPU 可跑：漏斗、三防、飞轮、模拟器都由测试套件覆盖。模型训练、
-服务与语料级音频运行在生产启动时执行——`hkvoiceagent/train/configs/`、`hkvoiceagent/telemetry/`
-与 `deploy/` 在那里接线，不在此处。CI 不跑任何训练、推理或音频管线。
+`make test`、`make qa` 与 `make smoke-deterministic` 可在 CPU 上运行。测试套件覆盖音频漏斗、
+合成 QC、飞轮、场景模拟器、smoke 链路、dashboard 遥测与反馈采集器。`make smoke` 增加小模型档。
+模型训练、服务与语料级音频运行在生产启动时使用 `hkvoiceagent/train/configs/`、
+`hkvoiceagent/telemetry/` 与 `deploy/`；CI 不运行任何训练或服务任务。
+
+smoke runner 写出 `artifacts/smoke/dashboard.html`（带 ANNOTATION、FEEDBACK、PEOPLE、
+SMOKE 标签、示例账号登录、账号切换与按角色限制标签权限的账号菜单、参考规模遥测的八阶段标签页）；
+FEEDBACK 标签提交到本地反馈采集器
+（`python -m hkvoiceagent.harness.user_feedback_collector serve`，
+`http://127.0.0.1:8788/feedback`）。已核验且同意的提交导出为数据增强候选。
 
 ## 设计文档
 
@@ -62,7 +71,7 @@ make qa        # ruff check + format --check + mypy + pytest（仅 CPU，无网�
 - `docs/eval-metrics.zh.md` - 指标定义、自动 vs 人工评分、污染检查
 - `docs/smoke-test.zh.md` - 本地 smoke 链路：种子语料、两档、验收条件
 - `docs/safety-playbook.zh.md` - 红蓝发布前门、隐私默认
-- `docs/ops-runbook.zh.md` - SLO、金丝雀/回滚、飞轮运营、坏例挖掘与响应阶梯、上线前检查清单
+- `docs/ops-runbook.zh.md` - SLO、金丝雀/回滚、飞轮运营、坏例挖掘与响应阶梯、反馈采集、上线前检查清单
 - `docs/distributed.zh.md` - Ray / verl / vLLM 拓扑与规模测算（仅计划）
 
 每篇文档都有英文对应版（`*.md`）。

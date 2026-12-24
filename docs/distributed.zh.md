@@ -23,6 +23,33 @@ N x tool-sandbox 副本         服务：vLLM / faster-whisper 分层
 轨迹与权重 blob 走 Ray object store / HTTP（数据）。沙盒副本独立于 GPU
 扩缩，因为决定 episode 吞吐的是工具验证，不是 GPU。
 
+## 预设 GPU 集群与负载落点
+
+预设集群包含用于控制、漏斗、沙盒与遥测的 CPU 节点组，以及用于训练与服务的 GPU 节点组：
+
+| 池 | Kubernetes 落点 | 单节点 CPU / 内存 | GPU | 副本 |
+|---|---|---|---|---|
+| head | CPU 节点组 | 8 CPU / 32 GiB | 无 | 1 |
+| cpu-workers | CPU 节点组，Ray Data 音频漏斗 | 16 CPU / 64 GiB | 无 | 2-16 |
+| gpu-workers | GPU 节点组，verl actor / ref / rollout | 96 CPU / 800 GiB | 8x H100-80G（`nvidia.com/gpu`） | 单任务 1-2 节点 |
+| serving | 推理 GPU 节点组 | 32 CPU / 256 GiB | 单副本 4-8 H100 | ASR 6 GPU，TTS 4 GPU，S2S 候选 8 GPU |
+| sandbox | CPU 节点组，Compose 或 Kubernetes | 单副本 4 CPU / 8 GiB | 无 | 模拟器 1，tool-sandbox 4 |
+
+| 负载 | 运行时 / 镜像 | 落点 | GPU 分配 | 扩缩规则 |
+|---|---|---|---|---|
+| 数据漏斗 | Ray Data `map_batches` | cpu-workers | 无 GPU | 按队列自动扩缩 |
+| ASR SFT / RFT | verl FSDP | gpu-workers，整节点 | 1 节点 = 8 H100 | 整组申请 8 GPU |
+| ASR / Agent RL | verl GRPO + vLLM rollout | gpu-workers | 2 节点 = 16 H100 | 整节点分配 |
+| TTS DPO | verl DPO | gpu-workers | 1 节点 = 8 H100 | 整节点分配 |
+| 服务 | vLLM ASR / TTS / S2S | 推理 GPU 节点组 | 单副本 4-8 H100 | 与训练隔离 |
+| 模拟器与工具沙盒 | Docker `venv-sim` / `tool-sandbox` | CPU 沙盒池 | 无 GPU | 按 HTTP 队列扩副本 |
+| 端侧设备推理 | 设备端 MLX | 集群之外 | 无集群 GPU | 随应用更新发布 |
+| 遥测 | OTel / Prometheus / Grafana | CPU 节点组 | 无 GPU | 固定小规模 |
+
+训练与服务 Pod 申请 `nvidia.com/gpu`，固定在 GPU 节点组；漏斗、模拟器、tool-sandbox
+与遥测 Pod 只申请 CPU 与内存。工具沙盒通过 HTTP 访问，不占 GPU 配额，因此可以独立于
+训练与服务扩缩。
+
 ## 并行轴
 
 | 阶段 | 框架 | 轴 | 配置 |

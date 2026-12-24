@@ -25,6 +25,35 @@ lifecycle (control), while audio batches, trajectories and weight blobs move
 over Ray object store / HTTP (data). Sandbox replicas scale independently of
 GPUs because tool verification, not the GPU, sets episode throughput.
 
+## Preset GPU cluster and workload placement
+
+The preset cluster has a CPU node group for control, funnel, sandbox and
+telemetry, and a GPU node group for training and serving:
+
+| Pool | Kubernetes placement | CPU / memory per node | GPU | Replicas |
+|---|---|---|---|---|
+| head | CPU node group | 8 CPU / 32 GiB | none | 1 |
+| cpu-workers | CPU node group, Ray Data audio funnel | 16 CPU / 64 GiB | none | 2-16 |
+| gpu-workers | GPU node group, verl actor / ref / rollout | 96 CPU / 800 GiB | 8x H100-80G (`nvidia.com/gpu`) | 1-2 nodes per job |
+| serving | serving GPU node group | 32 CPU / 256 GiB | 4-8 H100 per replica | ASR 6 GPU, TTS 4 GPU, S2S candidate 8 GPU |
+| sandbox | CPU node group, Compose or Kubernetes | 4 CPU / 8 GiB per replica | none | simulator 1, tool-sandbox 4 |
+
+| Workload | Runtime / image | Placement | GPU allocation | Scaling rule |
+|---|---|---|---|---|
+| Data funnel | Ray Data `map_batches` | cpu-workers | no GPU | autoscaled by queue |
+| ASR SFT / RFT | verl FSDP | gpu-workers, one whole node | 1 node = 8 H100 | gang allocate 8 GPUs |
+| ASR / agent RL | verl GRPO + vLLM rollout | gpu-workers | 2 nodes = 16 H100 | whole-node allocation |
+| TTS DPO | verl DPO | gpu-workers | 1 node = 8 H100 | whole-node allocation |
+| Serving | vLLM ASR / TTS / S2S | serving GPU node group | 4-8 H100 per replica | separate from training |
+| Simulator and tool sandbox | Docker `venv-sim` / `tool-sandbox` | CPU sandbox pool | no GPU | scale replicas by HTTP queue |
+| Edge on-device inference | MLX on device | outside cluster | no cluster GPU | shipped via app update |
+| Telemetry | OTel / Prometheus / Grafana | CPU node group | no GPU | fixed small footprint |
+
+Training and serving pods request `nvidia.com/gpu` and are pinned to the GPU
+node group; funnel, simulator, tool-sandbox and telemetry pods request CPU and
+memory only. The tool sandbox is reached over HTTP and never consumes GPU
+quota, so it scales independently of training and serving.
+
 ## Parallelism axes
 
 | Stage | Framework | Axis | Config |

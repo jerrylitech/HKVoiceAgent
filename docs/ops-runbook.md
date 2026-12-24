@@ -139,6 +139,30 @@ Raw audio stays on-device by default; server-side opt-in audio is deleted
 after transcript commit unless the user consents to flywheel donation, in
 which case it is desensitized and versioned. Logs retain masked text only.
 
+## User feedback collection and verification
+
+- The smoke dashboard ops panel posts feedback to the local collector at
+  `http://127.0.0.1:8788/feedback`. Start it with
+  `python -m hkvoiceagent.harness.user_feedback_collector serve`; records land
+  in `artifacts/user-feedback.jsonl` (override with `--store`).
+- Failed or offline submissions stay in browser `localStorage` under
+  `hk-feedback-queue` and retry on the next dashboard load. The form can also
+  download the queue as JSONL. Each submission carries category, severity,
+  stage, scenario, language, summary, details, expected behavior, optional
+  trace/gate references and explicit augmentation consent. Audio and
+  credentials are not collected.
+- HTTP contract: `POST /feedback` (201 on create, 200 on duplicate
+  `feedback_id`), `GET /healthz`, `GET /feedback/summary`; requests over 64 KiB
+  are rejected.
+- Triage and export:
+  `python -m hkvoiceagent.harness.user_feedback_collector status --id <feedback_id> --status verified --note "<note>"`,
+  `... summary`, and
+  `... export --out artifacts/feedback-augmentation.jsonl`. Statuses are
+  `submitted`, `triaged`, `verified` and `rejected`; only `verified` records with
+  consent are exported as augmentation candidates.
+- Exported candidates enter the augmentation or regression queue with their
+  `trace_ref`; unverified feedback never trains directly.
+
 ## Known gaps
 
 Dashboards, the mining job and the canary controller are plan artifacts;

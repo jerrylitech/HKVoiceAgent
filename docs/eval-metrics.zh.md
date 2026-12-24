@@ -59,6 +59,25 @@ UTMOS、DNSMOS、NISQA（预测 MOS）与 seed-tts-eval（说话人相似度、�
   受 rubric 封顶，不追求最大化：什么都用一种语言回答的 Agent 不该刷到
   混淆率的分。
 
+## 自动失败分析与修补路径
+
+失败分析采用 AutoFA 模式。每条失败 episode 在评估前先过预检作弊检查；被标记的
+episode 单独计数且不进入训练。评估器在最早未恢复步骤为每条失败 episode 标注
+唯一失败模式，并把结果归因到模型、harness 或 grader。每条标注携带证据回执：
+`trace`、`verifier`、`artifacts`、`raw_outcome` 逐项标记 included / absent；
+缺失证据按 absent 记录、不猜测，证据不足时评估器以 `outcome_cause_unavailable`
+弃权。
+
+修补建议把每类故障映射到 `docs/ops-runbook.zh.md` 的增量阶梯：第 1 级 harness /
+verifier 修补，不训练；第 2 级增量 SFT；第 3 级 DPO，仅用于 TTS 音色；第 4 级
+GRPO。TTS 质量绝不用 RL 优化，UTMOS / NISQA 仅作离线标注器，绝不作 RL 奖励。
+未归因的失败不进入训练。
+
+失败检测器只有同时满足以下条件才可晋升：覆盖超过 1% 的失败、`ppv_at_pi0` >= 70%、
+已完成复核中评估器遵循率 >= 90%、来自至少 5 个不同源任务；同一任务的重复 rollout
+只计一次。看板评测栏把自动失败分析（指标、带证据回执与修补路径的失败模式）和
+失败检测器质量与质量趋势分开呈现。
+
 ## 自动 vs 人工评分
 
 自动门跑每个候选。人工评分（盲测 A/B、自然度、打断处理、澄清恰当性、

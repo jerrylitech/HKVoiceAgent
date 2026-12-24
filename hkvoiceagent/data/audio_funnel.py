@@ -254,7 +254,7 @@ def run_funnel(
     min_s: float = 2.0,
     max_s: float = 30.0,
 ) -> tuple[list[dict], dict]:
-    """Run the per-clip funnel; returns (segment rows kept, stage counters)."""
+    """Run the per-clip funnel; returns (segment rows kept, clip-level stage counters)."""
     vad = vad or speech_regions
     langid = langid or detect_language
     counters = {
@@ -286,15 +286,19 @@ def run_funnel(
             counters["vad"]["dropped"] += 1
             continue
         counters["vad"]["kept"] += 1
-        aligned, quarantined = align_segments(segments, row.get("alignment") or [])
-        counters["align"]["dropped"] += quarantined
-        counters["align"]["kept"] += max(0, len(aligned) - quarantined)
+        aligned, _quarantined = align_segments(segments, row.get("alignment") or [])
+        if not aligned:
+            counters["align"]["dropped"] += 1
+            continue
+        counters["align"]["kept"] += 1
+        lang_segments: list[dict] = []
         for index, (start, end) in enumerate(aligned):
             lang = langid(row["transcript"])
             if row.get("lang") and lang != row["lang"] and lang != "code_switch":
-                counters["langid"]["dropped"] += 1
                 continue
-            counters["langid"]["kept"] += 1
+            start_i = max(0, int(start * TARGET_SR))
+            end_i = min(len(mono), int(end * TARGET_SR))
+            segment_audio = mono[start_i:end_i] or mono
             segment = {
                 **row,
                 "id": f"{row['id']}#seg{index}",
@@ -302,18 +306,33 @@ def run_funnel(
                 "lang": lang,
                 "snr_db": round(estimate_snr(mono, TARGET_SR), 2),
             }
-            segment["audio_sha256"] = audio_sha256(mono)
+            segment["audio_sha256"] = audio_sha256(segment_audio)
+            lang_segments.append(segment)
+        if not lang_segments:
+            counters["langid"]["dropped"] += 1
+            continue
+        counters["langid"]["kept"] += 1
+        dedup_segments: list[dict] = []
+        for segment in lang_segments:
             if is_duplicate(segment, seen_hashes, seen_shingles):
-                counters["dedup"]["dropped"] += 1
                 continue
-            counters["dedup"]["kept"] += 1
+            dedup_segments.append(segment)
+        if not dedup_segments:
+            counters["dedup"]["dropped"] += 1
+            continue
+        counters["dedup"]["kept"] += 1
+        snr_segments: list[dict] = []
+        for segment in dedup_segments:
             if segment["snr_db"] < snr_floor_db:
-                counters["snr"]["dropped"] += 1
                 continue
-            counters["snr"]["kept"] += 1
             seen_hashes.add(segment["audio_sha256"])
             seen_shingles.append(transcript_shingles(segment["transcript"]))
-            kept.append(segment)
+            snr_segments.append(segment)
+        if not snr_segments:
+            counters["snr"]["dropped"] += 1
+            continue
+        counters["snr"]["kept"] += 1
+        kept.extend(snr_segments)
     return kept, counters
 
 

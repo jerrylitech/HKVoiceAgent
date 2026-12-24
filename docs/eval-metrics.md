@@ -69,6 +69,30 @@ promotion additionally requires the human rubric below.
   scenario family on preservation. Rubric-bounded, not maximized: an agent
   that answers everything in one language must not farm the confusion term.
 
+## Automated failure analysis and repair routing
+
+Failure analysis follows the AutoFA pattern. Every failed episode passes a
+preflight cheating check before judging; flagged episodes are counted
+separately and never train. The judge labels one failure mode per failed
+episode at the earliest non-recovered step and attributes the outcome cause to
+model, harness or grader. Each label carries an evidence receipt: `trace`,
+`verifier`, `artifacts` and `raw_outcome` are each marked included or absent;
+missing evidence is recorded as absent, never guessed, and an under-evidenced
+failure makes the judge abstain with `outcome_cause_unavailable`.
+
+Repair suggestions map each fault to the incremental ladder in
+`docs/ops-runbook.md`: Rung 1 harness / verifier repair with no training,
+Rung 2 incremental SFT, Rung 3 DPO for TTS voice only, Rung 4 GRPO. TTS
+quality is never optimized with RL, and UTMOS / NISQA stay offline labelers,
+never RL rewards. Unattributed failures never enter training.
+
+A failure detector is promotable only when it covers more than 1% of failures,
+reaches `ppv_at_pi0` >= 70%, keeps judge adherence >= 90% in completed
+review, and comes from at least 5 distinct source tasks; repeated rollouts of
+one task count once. Dashboard EVAL renders automated failure analysis (KPIs,
+failure modes with evidence receipts and repair routes) and failure detector
+quality separately from quality trends.
+
 ## Automated vs human rubric
 
 Automated gates run on every candidate. The human rubric (blind A/B,
