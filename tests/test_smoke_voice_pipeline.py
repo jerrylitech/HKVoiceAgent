@@ -235,7 +235,7 @@ def test_dashboard_renders_report_and_file_link(tmp_path):
     ui_page = page.split('data-stage-panel="docs"', 1)[0]
     assert report["profile"] in page
     assert report["tier"] in page
-    assert "<title>HK Voice Agent</title>" in page
+    assert "<title>🎙️ HK Voice Agent</title>" in page
     assert '<header class="top"><div class="header-copy">' in page
     assert 'class="page-eyebrow"' not in page and 'class="run-meta"' not in page
     assert 'class="page-subtitle"' not in page
@@ -243,26 +243,35 @@ def test_dashboard_renders_report_and_file_link(tmp_path):
     assert '<div class="doc-body doc-lang" lang="en"><h2' not in page
     assert '<div class="doc-body doc-lang" lang="zh"><h2' not in page
     assert 'class="file-source"' in page
-    assert "section-jump-label" in page and "On this page" in page and "本页" in page
+    assert "section-jump" in page
+    assert "section-jump-label" not in page and "On this page" not in page
+    assert "function updateSectionJump" in page
+    assert "function requestSectionJumpUpdate" in page
+    assert 'window.addEventListener("scroll", requestSectionJumpUpdate' in page
     assert "smoke dashboard" not in ui_page
     assert 'data-zh="数据"' in page
     assert 'data-zh="运维"' in page
-    assert page.count('data-stage-tab="') == 12
-    assert page.count('data-stage-panel="') == 12
+    assert page.count('data-stage-tab="') == 13
+    assert page.count('data-stage-panel="') == 13
     assert 'data-stage-tab="data"' in page and 'data-stage-tab="ops"' in page
     assert 'data-stage-tab="annotation"' in page and 'data-stage-panel="annotation"' in page
     assert 'data-stage-tab="feedback"' in page and 'data-stage-panel="feedback"' in page
     assert 'data-stage-tab="people"' in page and 'data-stage-panel="people"' in page
     assert 'data-stage-tab="smoke"' not in page and 'data-stage-panel="smoke"' not in page
     assert 'data-stage-tab="docs"' in page and 'data-stage-panel="docs"' in page
+    assert 'data-stage-tab="test"' in page and 'data-stage-panel="test"' in page
+    assert page.index('data-stage-tab="docs"') < page.index('data-stage-tab="test"')
     assert page.index('data-stage-tab="ops"') < page.index('data-stage-tab="annotation"')
-    assert 'data-stage-sep' in page
+    assert "data-stage-sep" in page
     assert 'id="task-toggle"' in page and 'id="task-menu"' in page
-    assert 'data-task-choice="20261226"' in page
+    task_match = re.search(r'data-task-choice="(\d{8}-\d{4}-test)"', page)
+    assert task_match is not None
+    task_key = task_match.group(1)
+    assert 'data-task-choice="20261226"' not in page
     assert 'data-task-choice="pipeline"' not in page and 'data-task-choice="test"' not in page
-    assert page.count('data-task-panel="20261226"') == 8
+    assert page.count(f'data-task-panel="{task_key}"') == 8
     assert 'id="task-add-toggle"' in page and 'id="task-add-form"' in page
-    assert 'M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7' in page
+    assert "M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7" in page
     assert page.index('id="lang-toggle"') < page.index('id="task-toggle"')
     assert page.index('id="task-toggle"') < page.index('id="account-toggle"')
     assert 'class="docs-frame"' not in page
@@ -285,6 +294,10 @@ def test_dashboard_renders_report_and_file_link(tmp_path):
     ):
         assert group_label in page
     assert 'data-doc-target="readme"' in page
+    assert 'data-en="🎙️ Overview" data-zh="🎙️ 概述"' in page
+    assert 'data-en="Analysis" data-zh="分析"' in page
+    assert ".dataset-dialog-body table { font-size: 12px; table-layout: fixed; }" in page
+    assert ".dataset-dialog-body td { vertical-align: top; overflow-wrap: anywhere; }" in page
     assert 'data-doc-panel="readme"' in page and 'data-doc-panel="ops-runbook"' in page
     assert 'class="doc-source-link"' in page
     assert 'class="doc-body doc-lang" lang="en"' in page
@@ -293,6 +306,13 @@ def test_dashboard_renders_report_and_file_link(tmp_path):
     assert 'href="#doc-engineering-challenges"' in page
     assert "github.com/jerrylitech/HKVoiceAgent/blob/main/docs/engineering-challenges.md" in page
     assert page.count('class="ref-banner"') == 0
+    assert 'class="section-note muted"' not in page
+    assert (
+        "README.md and docs/*.md, grouped by System Design and the eight lifecycle stages."
+        not in page
+    )
+    assert "README.md 与 docs/*.md，按系统设计与八个生命周期阶段分组。" not in page
+    assert "<p>English: <a" not in page
     assert "参考模拟数据" not in page
     assert "固定种子生成" not in page
     assert "stage-index" not in page
@@ -308,17 +328,32 @@ def test_dashboard_renders_report_and_file_link(tmp_path):
     assert "(live measurement)" not in ui_page and "（实测）" not in ui_page
     assert ">打开 " not in ui_page
     assert 'target="_blank"' not in ui_page
-    for label in (
-        "run data test",
-        "run model test",
-        "run training test",
-        "run inference test",
-        "run harness test",
-        "run eval test",
-        "run safety test",
-        "run ops test",
-    ):
-        assert label in page
+    test_panel = page.split('data-stage-panel="test"', 1)[1]
+    assert test_panel.count('data-en="Test" data-zh="测试">Test</button>') == 8
+    assert test_panel.count('data-en="View" data-zh="查看">View</button>') == 8
+    assert test_panel.count('data-test-run="') == 8
+    assert test_panel.count('data-stage-jump="') == 8
+    assert 'class="actions"' not in test_panel
+    for key in ("data", "model", "training", "inference", "harness", "eval", "safety", "ops"):
+        assert f'data-test-run="{key}"' in test_panel
+        assert f'data-stage-jump="{key}"' in test_panel
+    assert "run data test" not in page
+    assert "function createTestTask" in page
+    assert "pad2(date.getDate())" in page and "pad2(date.getHours())" in page
+    assert "Unit tests" in test_panel and "单元测试" in test_panel
+    assert "Stage tests" not in test_panel and "阶段测试" not in test_panel
+    assert 'data-en="Stage" data-zh="阶段"' in test_panel
+    assert 'data-en="Description" data-zh="说明"' in test_panel
+    assert 'data-en="Test" data-zh="测试"' in test_panel
+    assert 'data-en="Result" data-zh="结果"' in test_panel
+    assert "Runs the deterministic smoke pipeline over seed data" in test_panel
+    assert "在种子数据上运行确定性 smoke 链路" in test_panel
+    assert (
+        "Runs the deterministic training smoke configuration and verifies SFT / OPD / RL artifacts."
+        in test_panel
+    )
+    assert "运行确定性训练 smoke 配置，检查 SFT / OPD / RL 产物。" in test_panel
+    assert "SFT / DPO / GRPO / OPD" not in test_panel
     assert "run data smoke" not in page
     assert "device-service-tools" not in ui_page
     assert "scenario-simulator" not in ui_page and "voice-tools" not in ui_page
@@ -358,9 +393,10 @@ def test_dashboard_renders_report_and_file_link(tmp_path):
     assert 'id="login-dialog"' in page and 'id="login-form"' in page
     assert 'id="signed-out"' in page
     assert 'id="no-access"' in page
-    assert 'id="account-reset"' in page
-    assert 'data-account-action="reset"' in page
-    assert "Reset demo roles and permissions" in page and "重置示例角色与权限" in page
+    assert 'id="account-reset"' not in page
+    assert 'data-account-action="reset"' not in page
+    assert "Reset demo roles and permissions" not in page
+    assert "重置示例角色与权限" not in page
     assert 'id="dashboard-config"' in page
     assert 'const languageKey = sessionKey + "-language";' in page
     assert "history.replaceState" in page
@@ -371,7 +407,12 @@ def test_dashboard_renders_report_and_file_link(tmp_path):
     assert 'data-user-role="u-admin"' in page
     assert 'data-user-role="u-annotator"' in page
     assert 'data-user-role="u-experience"' in page
+    assert 'const statusOverrideKey = sessionKey + "-statuses";' in page
     assert 'data-user-status="u-admin"' in page
+    assert '<select class="role-select" data-user-status="u-admin"' in page
+    assert 'data-en="Enabled" data-zh="启用"' in page
+    assert 'data-en="Disabled" data-zh="停用"' in page
+    assert '<span class="pill" data-user-status=' not in page
     assert 'data-user-permission="u-admin"' in page
     assert "data-user-session" not in page
     assert "data-user-extra-permission" not in page
@@ -387,11 +428,11 @@ def test_dashboard_renders_report_and_file_link(tmp_path):
     assert "experience_officer" not in page
     assert '"permissions":["data","annotation","eval","docs"]' in page
     assert (
-        '"permissions":["data","model","training","inference","harness","eval","safety","smoke","docs"]'
+        '"permissions":["data","model","training","inference","harness","eval","safety","test","docs"]'
         in page
     )
     assert (
-        '"permissions":["inference","harness","eval","safety","ops","feedback","smoke","docs"]'
+        '"permissions":["inference","harness","eval","safety","ops","feedback","test","docs"]'
         in page
     )
     assert '"permissions":["data","annotation","docs"]' in page
@@ -430,7 +471,8 @@ def test_dashboard_renders_report_and_file_link(tmp_path):
     assert "Configured alerts" in page and "已配置告警" in page
     assert "Ops artifacts and configs" in page and "运维产物与配置" in page
     assert "Personnel management" in page and "Role permissions" in page
-    assert "no server database" in page
+    assert "no server database" not in ui_page
+    assert "未接入服务端数据库" not in ui_page
     assert "hk-dashboard-session" in page
     assert "EN | 中文" not in page
     assert "data-copy=" in page
@@ -463,6 +505,29 @@ def test_dashboard_renders_report_and_file_link(tmp_path):
     assert "SNR bands (manifest segments)" in page
     assert page.count('class="dataset-row"') == 9
     assert page.count('class="dataset-dialog"') == 9
+    data_panel = page.split('data-stage-panel="data"', 1)[1].split('data-stage-panel="model"', 1)[0]
+    model_panel = page.split('data-stage-panel="model"', 1)[1].split(
+        'data-stage-panel="training"', 1
+    )[0]
+    assert 'class="detail-row"' in data_panel
+    assert 'class="detail-row"' in model_panel
+    assert "data-detail-json=" in data_panel and "data-detail-json=" in model_panel
+    detail_rows = page.count('class="detail-row"')
+    assert detail_rows > 0
+    assert page.count('data-detail-row="') == detail_rows
+    assert page.count('data-detail-title="') == detail_rows
+    assert page.count('data-detail-json="') == detail_rows
+    assert 'id="row-detail-dialog"' in page
+    assert "data-row-detail-prev" in page and "data-row-detail-next" in page
+    assert "data-row-detail-copy" in page and "data-row-detail-close" in page
+    assert "Original transcript" in data_panel
+    assert "Raw manifest record" in data_panel
+    assert "Original config" in model_panel
+    assert "Reply transcript" in page and "Rollout" in page
+    assert "Raw action" in page and "Raw rollout" in page and "Raw feedback" in page
+    assert "function renderMermaid" in page
+    assert "function mermaidOrthogonalRoute" in page
+    assert "function mermaidPlaceLabel" in page
     assert 'id="feedback-form"' in page
     assert "http://127.0.0.1:8788/feedback" in page
     assert "localStorage" in page and "hk-feedback-queue" in page
@@ -483,8 +548,8 @@ def test_dashboard_renders_report_and_file_link(tmp_path):
     assert 'id="feedback-form"' in feedback_panel
     assert 'data-user-role="u-admin"' in people_panel
     assert 'id="feedback-form"' not in people_panel
-    assert "Audio and credentials are never requested." in feedback_panel
-    assert "表单不收集音频与凭据。" in feedback_panel
+    assert "Audio and credentials are never requested." not in feedback_panel
+    assert "表单不收集音频与凭据。" not in feedback_panel
     assert "·" not in page
     assert "wiring check, not a quality gate" not in ui_page
     assert "smoke-yue" in page
@@ -535,10 +600,22 @@ def test_dashboard_renders_report_and_file_link(tmp_path):
         {"lang", "zone", "noise", "license"} <= set(sample["facets"]) and sample["details"]
         for sample in browser["samples"]
     )
+    assert all(
+        any(
+            detail["label_en"] == "Original transcript" and detail["value"]
+            for detail in sample["details"]
+        )
+        and any(
+            detail["label_en"] == "Raw manifest record" and detail["value"]
+            for detail in sample["details"]
+        )
+        for sample in browser["samples"]
+    )
     model = telemetry["model"]
     assert len(model["models"]["rows"]) == 3
     assert {row["component"] for row in model["models"]["rows"]} == {"vad", "asr", "tts"}
     assert len(model["configs"]["rows"]) == 4
+    assert all(row.get("Original config") for row in model["configs"]["rows"])
     training = telemetry["training"]
     assert training["kpis"]
     assert training["rows"]
@@ -547,12 +624,18 @@ def test_dashboard_renders_report_and_file_link(tmp_path):
     inference = telemetry["inference"]
     assert len(inference["routing"]["rows"]) == 3
     assert len(inference["guardrails"]["rows"]) == 5
+    assert all(
+        row.get("Reply transcript") and row.get("Rollout") for row in inference["routing"]["rows"]
+    )
     harness = telemetry["harness"]
     assert {"kpis", "task", "actions", "language", "feedback", "report", "trajectory"} <= set(
         harness
     )
     assert len(harness["actions"]["rows"]) == 3
     assert len(harness["language"]["rows"]) == 3
+    assert all(row.get("Raw action") for row in harness["actions"]["rows"])
+    assert all(row.get("Raw rollout") for row in harness["language"]["rows"])
+    assert all(row.get("Raw feedback") for row in harness["feedback"]["rows"])
     evaluation = telemetry["eval"]
     assert len(evaluation["acceptance"]["rows"]) == 4
     assert len(evaluation["summary"]["rows"]) == 4
@@ -692,14 +775,15 @@ def test_project_site_uses_current_stage_numbering_and_plain_terms():
     dashboard = pathlib.Path("site/dashboard.html").read_text(encoding="utf-8")
     index = pathlib.Path("site/index.html").read_text(encoding="utf-8")
     assert index == dashboard
-    assert "<title>HK Voice Agent</title>" in dashboard
+    assert "<title>🎙️ HK Voice Agent</title>" in dashboard
     assert 'name="viewport"' in dashboard
-    assert dashboard.count("data-stage-tab=") == 12
+    assert dashboard.count("data-stage-tab=") == 13
     assert 'data-stage-tab="annotation"' in dashboard
     assert 'data-stage-tab="feedback"' in dashboard
     assert 'data-stage-tab="people"' in dashboard
     assert 'data-stage-tab="smoke"' not in dashboard
     assert 'data-stage-tab="docs"' in dashboard
+    assert 'data-stage-tab="test"' in dashboard
     assert 'id="task-toggle"' in dashboard
     assert 'class="docs-frame"' not in index
     assert "<iframe" not in index

@@ -1,6 +1,5 @@
 # 训练目标
 
-> English: [training-objectives.md](training-objectives.md)
 
 每类模型一个阶梯，全部落在 `hkvoiceagent/train/configs/` 下的 verl / ms-swift 风格配置。
 配置是计划产物：确切 trainer key 在启动时钉住，本仓库不执行任何训练目标。

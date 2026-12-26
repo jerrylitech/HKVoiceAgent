@@ -1,6 +1,5 @@
 # 语言策略
 
-> English: [language-policy.md](language-policy.md)
 
 产品定位是多语言语音 agent：面向香港三语对话——粤语（yue）、普通话（zh）、
 英语（en）在同一轮话内自由混用（"三语 code-switching"）。两个能力必须同时

@@ -62,25 +62,26 @@ CER, dialect slices and anti-hacking need corpus scale and GPU
 - `artifacts/smoke/dashboard.html` is a temporary dashboard rendered from the
   run with the fixed title "HK Voice Agent Dashboard" and the eight-stage layout
   (data / model / training / inference / harness / eval / safety / ops) plus
-  ANNOTATION, FEEDBACK, PEOPLE, SMOKE and DOCS tabs as horizontal clickable tabs
+  ANNOTATION, FEEDBACK, PEOPLE, DOCS and TEST tabs as horizontal clickable tabs
   without stage numbers (one panel visible at a time), a globe icon language menu
   that selects English or 中文, and a person icon account button to the right of
   the globe whose menu carries sign in, switch account with a user list,
-  log out, and reset demo roles and permissions actions. The sign-in dialog
+  and log out actions. The sign-in dialog
   lists three demo users: Chen Jie (admin), Lin Yu (annotator) and Wang Hao
-  (Experiencer). Sessions, role overrides, per-user permissions and language
-  choice persist in browser `localStorage`; the static dashboard has no server
-  database. The active tab is written to the URL hash and restored on reload;
+  (Experiencer). Sessions, role overrides, per-user permissions, user status
+  and language choice persist in browser `localStorage`; the static dashboard
+  has no server database. The active tab is written to the URL hash and restored on reload;
   sticky tab navigation keeps the active tab in view and aligns the stage panel
   below the tab bar. Role
   defaults: admin lists every tab explicitly; researcher: data, model, training,
-  inference, harness, eval, safety, smoke, docs; operator: inference, harness, eval,
-  safety, ops, feedback, smoke, docs; reviewer: data, annotation, eval, docs;
+  inference, harness, eval, safety, test, docs; operator: inference, harness, eval,
+  safety, ops, feedback, test, docs; reviewer: data, annotation, eval, docs;
   annotator: data, annotation, docs; Experiencer: feedback, docs. Personnel management renders one
   editable checkbox per permission per user; role defaults start checked and
-  every checkbox can be toggled independently.
+  every checkbox can be toggled independently. Each user status is an
+  Enabled / Disabled select option; there are no other status values.
   Signing out hides the tabs and shows a sign-in notice; an account whose
-  permissions are all removed shows a no-access notice with a reset button;
+  permissions are all removed shows a no-access notice;
   keyboard tab navigation (ArrowLeft / ArrowRight / Home / End).
   The DATA tab carries the local corpus scale, profile histograms from
   manifest segments, a filterable sample browser (language, zone, noise,
@@ -97,9 +98,13 @@ CER, dialect slices and anti-hacking need corpus scale and GPU
   The DOCS tab renders the project README and `docs/*.md` as grouped bilingual
   sub-documents under System Design and the eight lifecycle stages, with sidebar
   navigation, language-aware bodies and source links; no iframe is used. The
-  SMOKE tab aggregates each stage's single-run smoke result and carries one run
-  button per stage. The CLI prints its `file://` link to the terminal, clickable
-  in modern terminals. The page is regenerated each run and git-ignored.
+  TEST tab renders unit tests as a table with stage, description, test and
+  result columns. Each test button is a single `Test` button that copies the
+  command and creates a task named `yyyymmdd-hhmm-test`; each result cell is a
+  `View` button that opens the matching lifecycle stage view. The initial smoke
+  task uses the same timestamp format. The CLI prints its `file://` link to the
+  terminal, clickable in modern terminals. The page is regenerated each run and
+  git-ignored.
 - `site/index.html` and `site/dashboard.html` are committed publishes of the same
   dashboard; `site/docs.html` preserves the previous project homepage as a
   standalone published page. Refresh them with `make site-dashboard` after

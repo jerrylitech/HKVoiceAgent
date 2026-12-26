@@ -1,6 +1,5 @@
 # 数据集预算
 
-> English: [dataset-budget.md](dataset-budget.md)
 
 本文档给出每个语料子集的统计估算（小时、条数、内存、token、单条大小），并定义训练
 池的数据配比方法。小时数取自 `hkvoiceagent/data/sources.yaml`；由此派生的数字都是

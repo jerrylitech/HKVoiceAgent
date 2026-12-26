@@ -1,6 +1,5 @@
 # 运维手册
 
-> English: [ops-runbook.md](ops-runbook.md)
 
 telemetry 为本的运维：每个会话是一棵 span 树，每个门是一个 counter，
 飞轮是有 owner 的运营闭环，不是一张图。

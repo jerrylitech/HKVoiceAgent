@@ -1,6 +1,5 @@
 # 奖励设计
 
-> English: [reward-design.md](reward-design.md)
 
 四族奖励，一个原则：外层硬门、内层连续部分分，让 G=8 的 GRPO 组在全组
 不完美时仍保有组内方差。零方差意味着零 advantage、零梯度——本设计就是

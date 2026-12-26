@@ -1,6 +1,5 @@
 # Harness 与沙盒
 
-> English: [harness-sandbox.md](harness-sandbox.md)
 
 harness 让语音 Agent 行为可复现：带种子的场景模拟器、工具调用沙盒，以及
 在线日志、RL rollout 与评测共用的一份轨迹 schema。

@@ -1,6 +1,5 @@
 # 数据规范
 
-> English: [data-spec.md](data-spec.md)
 
 HK Voice Agent 由两套数据系统供给：开放语料音频漏斗与在线日志闭环飞轮。两者都写
 版本化发布；任何未版本化的数据池都不进入训练。

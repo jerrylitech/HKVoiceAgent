@@ -1,6 +1,5 @@
 # 模型选型
 
-> English: [model-selection.md](model-selection.md)
 
 三类模型：ASR 分层、TTS 线、端到端语音对话（S2S）。全部基座为公开开放权重；
 模型下载以 SHA-256 钉住（`docs/inference-serving.zh.md`）。

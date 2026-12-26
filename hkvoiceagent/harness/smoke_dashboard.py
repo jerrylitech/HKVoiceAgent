@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import pathlib
+from datetime import datetime
 
 from .dashboard_actuals import build_actual_dashboard_telemetry
 from .dashboard_visual_components import (
@@ -26,6 +27,7 @@ from .dashboard_visual_components import (
     chart_grid,
     dashboard_config,
     dashboard_header,
+    data_table,
     dataset_browser,
     docs_browser,
     esc,
@@ -38,6 +40,7 @@ from .dashboard_visual_components import (
     no_access_notice,
     personnel_management,
     render_table,
+    row_detail_dialog,
     section,
     signed_out_notice,
     stage_panel,
@@ -111,6 +114,7 @@ STAGE_NAMES = {
     "feedback": ("FEEDBACK", "反馈"),
     "people": ("PEOPLE", "人员"),
     "docs": ("DOCS", "文档"),
+    "test": ("TEST", "测试"),
 }
 
 STAGE_ORDER = (
@@ -126,6 +130,7 @@ STAGE_ORDER = (
     "feedback",
     "people",
     "docs",
+    "test",
 )
 
 TASK_STAGE_KEYS = (
@@ -139,10 +144,15 @@ TASK_STAGE_KEYS = (
     "ops",
 )
 
-TASK_KEY = "20261226"
-TASKS = [
-    (TASK_KEY, "20261226 Test", "20261226 测试"),
-]
+
+def _task_key_from_path(report_path: pathlib.Path) -> str:
+    stamp = (
+        datetime.fromtimestamp(report_path.stat().st_mtime)
+        if report_path.exists()
+        else datetime.now()
+    )
+    return stamp.strftime("%Y%m%d-%H%M-test")
+
 
 STAGE_TEST_COMMANDS = {
     "data": ("data", "数据", "make smoke-deterministic"),
@@ -153,6 +163,41 @@ STAGE_TEST_COMMANDS = {
     "eval": ("eval", "评测", "make smoke-deterministic"),
     "safety": ("safety", "安全", "make smoke-deterministic"),
     "ops": ("ops", "运维", "make smoke-deterministic"),
+}
+
+STAGE_TEST_DESCRIPTIONS = {
+    "data": (
+        "Runs the deterministic smoke pipeline over seed data, synthesis QC, and release outputs.",
+        "在种子数据上运行确定性 smoke 链路，检查合成 QC 与发布产物。",
+    ),
+    "model": (
+        "Runs the smoke profile with the model tier enabled to verify model configuration and synthesis.",
+        "启用模型档位运行 smoke profile，检查模型配置与合成。",
+    ),
+    "training": (
+        "Runs the deterministic training smoke configuration and verifies SFT / OPD / RL artifacts.",
+        "运行确定性训练 smoke 配置，检查 SFT / OPD / RL 产物。",
+    ),
+    "inference": (
+        "Runs the smoke profile with the model tier to verify local inference serving and streaming outputs.",
+        "启用模型档位运行 smoke profile，检查本地推理服务与流式输出。",
+    ),
+    "harness": (
+        "Runs the scenario simulator, full-duplex session, and trilingual turn generation checks.",
+        "运行场景模拟器、全双工会话与三语 turn 生成检查。",
+    ),
+    "eval": (
+        "Runs deterministic evals for WER/CER, language consistency, duplex gates, and smoke acceptance metrics.",
+        "运行确定性评测，检查 WER/CER、语言一致性、双工门禁与 smoke 验收指标。",
+    ),
+    "safety": (
+        "Runs the deterministic red/blue and privacy gates against the smoke dataset.",
+        "运行确定性红蓝与隐私门禁，检查 smoke 数据集。",
+    ),
+    "ops": (
+        "Runs deterministic telemetry, feedback collector, dashboard, and ops artifact checks.",
+        "运行确定性遥测、反馈采集器、dashboard 与运维产物检查。",
+    ),
 }
 
 
@@ -526,15 +571,6 @@ def _feedback_body() -> str:
         '<input id="fb-trace" name="trace_ref" maxlength="240" '
         'data-en-placeholder="trace-1842" data-zh-placeholder="trace-1842"></div>'
     )
-    note_en = (
-        "Submissions are POSTed to the local collector, retried from browser storage "
-        "when offline, and reviewed by an engineer before export as augmentation "
-        "candidates. Audio and credentials are never requested."
-    )
-    note_zh = (
-        "提交内容通过 POST 发送至本地采集服务，离线时保存在浏览器存储中重试，"
-        "经工程师核验后再导出为增强候选。表单不收集音频与凭据。"
-    )
     return "\n".join(
         [
             section(
@@ -545,8 +581,6 @@ def _feedback_body() -> str:
                     extra_fields=feedback_extra,
                     queue_key="hk-feedback-queue",
                 ),
-                note_en,
-                note_zh,
             ),
             action_bar(
                 [
@@ -570,15 +604,40 @@ def _people_body() -> str:
     return personnel_management(STAGE_NAMES)
 
 
-def _smoke_run_button(stage_en: str, stage_zh: str, command: str) -> str:
-    return action_bar(
-        [
-            button(
-                f"run {stage_en} test",
-                f"运行{stage_zh}测试",
-                f'data-copy="{esc(command)}"',
-            )
-        ]
+def _smoke_run_button(key: str, command: str) -> str:
+    return button(
+        "Test",
+        "测试",
+        f'data-copy="{esc(command)}" data-test-run="{esc(key)}"',
+    )
+
+
+def _test_body() -> str:
+    rows = []
+    for key in TASK_STAGE_KEYS:
+        _, _, command = STAGE_TEST_COMMANDS[key]
+        desc_en, desc_zh = STAGE_TEST_DESCRIPTIONS[key]
+        label_en, label_zh = STAGE_NAMES[key]
+        rows.append(
+            [
+                bi("span", label_en, label_zh),
+                bi("span", desc_en, desc_zh),
+                _smoke_run_button(key, command),
+                button("View", "查看", f'data-stage-jump="{esc(key)}"'),
+            ]
+        )
+    return section(
+        "Unit tests",
+        "单元测试",
+        data_table(
+            [
+                ("Stage", "阶段"),
+                ("Description", "说明"),
+                ("Test", "测试"),
+                ("Result", "结果"),
+            ],
+            rows,
+        ),
     )
 
 
@@ -588,8 +647,6 @@ def _docs_body(root: pathlib.Path = REPO_ROOT) -> str:
         "Project documentation",
         "项目文档",
         docs_browser(DOC_GROUPS, sections, REPO_URL),
-        "README.md and docs/*.md, grouped by System Design and the eight lifecycle stages.",
-        "README.md 与 docs/*.md，按系统设计与八个生命周期阶段分组。",
     )
 
 
@@ -598,8 +655,10 @@ def render_smoke_dashboard(
     trajectory: dict,
     telemetry: dict | None = None,
     docs_root: pathlib.Path | None = None,
+    task_key: str | None = None,
 ) -> str:
     tel = telemetry if telemetry is not None else build_actual_dashboard_telemetry()
+    active_task = task_key or datetime.now().strftime("%Y%m%d-%H%M-test")
     bodies = {
         "data": _data_body(tel),
         "model": _model_body(tel),
@@ -613,25 +672,20 @@ def render_smoke_dashboard(
         "feedback": _feedback_body(),
         "people": _people_body(),
         "docs": _docs_body(docs_root or REPO_ROOT),
+        "test": _test_body(),
     }
     sections = []
     for key in STAGE_ORDER:
         body = bodies[key]
-        command = STAGE_TEST_COMMANDS.get(key)
-        if command:
-            stage_en, stage_zh, copy_command = command
-            body = task_panel(
-                TASK_KEY,
-                body + "\n" + _smoke_run_button(stage_en, stage_zh, copy_command),
-                active=True,
-            )
+        if key in TASK_STAGE_KEYS:
+            body = task_panel(active_task, body, active=True)
         sections.append(stage_panel(key, body, active=key == STAGE_ORDER[0]))
     header = dashboard_header(
         "🎙️ HK Voice Agent",
         "🎙️ HK Voice Agent",
         theme_switcher()
         + language_switcher()
-        + task_switcher(TASKS)
+        + task_switcher([(active_task, active_task, active_task)])
         + account_switcher(),
     )
     return f"""<!doctype html>
@@ -639,7 +693,7 @@ def render_smoke_dashboard(
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HK Voice Agent</title>
+<title>🎙️ HK Voice Agent</title>
 <style>{STYLE}</style>
 </head>
 <body>
@@ -648,6 +702,7 @@ def render_smoke_dashboard(
 {no_access_notice()}
 {stage_tabs(STAGE_ORDER, STAGE_NAMES)}
 {chr(10).join(sections)}
+{row_detail_dialog()}
 {account_dialog()}
 {dashboard_config("hk-dashboard-session")}
 <script>{SCRIPT}</script>
@@ -658,12 +713,19 @@ def render_smoke_dashboard(
 
 def write_smoke_dashboard(out_dir: pathlib.Path) -> pathlib.Path:
     """Write `dashboard.html` and `scale-telemetry.json`; return dashboard path."""
-    report = json.loads((out_dir / "smoke-report.json").read_text(encoding="utf-8"))
+    report_path = out_dir / "smoke-report.json"
+    report = json.loads(report_path.read_text(encoding="utf-8"))
     trajectory = json.loads((out_dir / "trajectory.json").read_text(encoding="utf-8"))
     telemetry = build_actual_dashboard_telemetry(out_dir, REPO_ROOT)
     out_path = out_dir / "dashboard.html"
     out_path.write_text(
-        render_smoke_dashboard(report, trajectory, telemetry=telemetry, docs_root=REPO_ROOT),
+        render_smoke_dashboard(
+            report,
+            trajectory,
+            telemetry=telemetry,
+            docs_root=REPO_ROOT,
+            task_key=_task_key_from_path(report_path),
+        ),
         encoding="utf-8",
     )
     (out_dir / "scale-telemetry.json").write_text(
@@ -686,7 +748,8 @@ def write_site_dashboard(
     docs_path = site / "docs.html"
     if not docs_path.exists() and index_path.exists():
         docs_path.write_text(index_path.read_text(encoding="utf-8"), encoding="utf-8")
-    report = json.loads((smoke / "smoke-report.json").read_text(encoding="utf-8"))
+    report_path = smoke / "smoke-report.json"
+    report = json.loads(report_path.read_text(encoding="utf-8"))
     trajectory = json.loads((smoke / "trajectory.json").read_text(encoding="utf-8"))
     telemetry = build_actual_dashboard_telemetry(smoke, root)
     html = render_smoke_dashboard(
@@ -694,6 +757,7 @@ def write_site_dashboard(
         trajectory,
         telemetry=telemetry,
         docs_root=root,
+        task_key=_task_key_from_path(report_path),
     )
     (site / "dashboard.html").write_text(html, encoding="utf-8")
     index_path.write_text(html, encoding="utf-8")

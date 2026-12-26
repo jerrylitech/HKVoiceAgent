@@ -349,7 +349,11 @@ def build_actual_data_snapshot(
                     "license": license_ref,
                 },
                 "details": [
-                    {"label_en": "Transcript", "label_zh": "文本", "value": transcript},
+                    {
+                        "label_en": "Original transcript",
+                        "label_zh": "原始文本",
+                        "value": transcript,
+                    },
                     {
                         "label_en": "Audio path",
                         "label_zh": "音频路径",
@@ -369,6 +373,11 @@ def build_actual_data_snapshot(
                         "label_en": "SHA-256",
                         "label_zh": "SHA-256",
                         "value": str(row.get("audio_sha256", "")),
+                    },
+                    {
+                        "label_en": "Raw manifest record",
+                        "label_zh": "原始 manifest 记录",
+                        "value": json.dumps(row, ensure_ascii=False, indent=2),
                     },
                 ],
             }
@@ -558,6 +567,7 @@ def build_actual_model_snapshot(
                 "config": rel,
                 "mode": "plan-only" if "plan-only" in text else "profile",
                 "bytes": f"{len(text.encode('utf-8'))}",
+                "Original config": text,
             }
         )
     config_table = _table(
@@ -661,7 +671,9 @@ def build_actual_training_snapshot(smoke: pathlib.Path | None = None) -> dict:
             "method": "ms-swift SFT stage",
             "config": "hkvoiceagent/train/configs/dpo_tts.yaml",
             "model": str(dpo_cfg.get("model", "CosyVoice2-0.5B")),
-            "data": str((dpo_cfg.get("sft_stage") or {}).get("data", "artifacts/sft/tts/train.jsonl")),
+            "data": str(
+                (dpo_cfg.get("sft_stage") or {}).get("data", "artifacts/sft/tts/train.jsonl")
+            ),
             "lr": "-",
             "scale": _scale(dpo_cfg),
             "status": "configured" if dpo_cfg.get("sft_stage") else "missing",
@@ -685,7 +697,9 @@ def build_actual_training_snapshot(smoke: pathlib.Path | None = None) -> dict:
             "method": "DPO",
             "config": "hkvoiceagent/train/configs/dpo_tts.yaml",
             "model": str(dpo_cfg.get("model", "CosyVoice2-0.5B")),
-            "data": str((dpo_cfg.get("dataset") or {}).get("train_files", "artifacts/dpo/tts/pairs.jsonl")),
+            "data": str(
+                (dpo_cfg.get("dataset") or {}).get("train_files", "artifacts/dpo/tts/pairs.jsonl")
+            ),
             "lr": _model(dpo_cfg, ("train", "learning_rate"), "-"),
             "scale": _scale(dpo_cfg),
             "status": "configured" if dpo_cfg else "missing",
@@ -710,8 +724,14 @@ def build_actual_training_snapshot(smoke: pathlib.Path | None = None) -> dict:
         {
             "method": "GRPO ASR",
             "config": "hkvoiceagent/train/configs/grpo_asr.yaml",
-            "model": _model(grpo_asr_cfg, ("actor_rollout_ref", "model", "path"), "artifacts/ckpt/sft-asr"),
-            "data": str((grpo_asr_cfg.get("data") or {}).get("train_files", "artifacts/rl/asr/train.parquet")),
+            "model": _model(
+                grpo_asr_cfg, ("actor_rollout_ref", "model", "path"), "artifacts/ckpt/sft-asr"
+            ),
+            "data": str(
+                (grpo_asr_cfg.get("data") or {}).get(
+                    "train_files", "artifacts/rl/asr/train.parquet"
+                )
+            ),
             "lr": _model(grpo_asr_cfg, ("actor_rollout_ref", "actor", "optim", "lr"), "-"),
             "scale": _scale(grpo_asr_cfg),
             "status": "configured" if grpo_asr_cfg else "missing",
@@ -720,8 +740,14 @@ def build_actual_training_snapshot(smoke: pathlib.Path | None = None) -> dict:
         {
             "method": "GRPO Voice Agent",
             "config": "hkvoiceagent/train/configs/grpo_agent.yaml",
-            "model": _model(grpo_agent_cfg, ("actor_rollout_ref", "model", "path"), "artifacts/ckpt/sft-agent"),
-            "data": str((grpo_agent_cfg.get("data") or {}).get("train_files", "artifacts/rl/agent/train.parquet")),
+            "model": _model(
+                grpo_agent_cfg, ("actor_rollout_ref", "model", "path"), "artifacts/ckpt/sft-agent"
+            ),
+            "data": str(
+                (grpo_agent_cfg.get("data") or {}).get(
+                    "train_files", "artifacts/rl/agent/train.parquet"
+                )
+            ),
             "lr": _model(grpo_agent_cfg, ("actor_rollout_ref", "actor", "optim", "lr"), "-"),
             "scale": _scale(grpo_agent_cfg),
             "status": "configured" if grpo_agent_cfg else "missing",
@@ -830,14 +856,29 @@ def build_actual_inference_snapshot(smoke: pathlib.Path | None = None) -> dict:
     outcome = trajectory.get("outcome") or {}
 
     stage_rows = [{"stage": stage, "ms": f"{ms:g}"} for stage, ms in stage_ms.items()]
+    actions = [item for item in trajectory.get("actions") or [] if isinstance(item, dict)]
+    feedback = [item for item in trajectory.get("feedback") or [] if isinstance(item, dict)]
+    decision_list = [item for item in decisions if isinstance(item, dict)]
     clip_rows = []
-    for clip in clips:
+    for index, clip in enumerate(clips):
+        decision = decision_list[index] if index < len(decision_list) else {}
+        action = actions[index] if index < len(actions) else {}
+        feedback_item = feedback[index] if index < len(feedback) else {}
+        rollout = {
+            "clip": clip,
+            "decision": decision,
+            "action": action,
+            "feedback": feedback_item,
+        }
         clip_rows.append(
             {
                 "clip": str(clip.get("id", "")),
                 "seed_lang": str(clip.get("lang", "")),
                 "decided": str(clip.get("decided", "")),
                 "reply_audio": f"reply-{clip.get('id', '')}.wav",
+                "Reply transcript": str(action.get("transcript", "")),
+                "Reply plan": ", ".join(str(x) for x in decision.get("reply_plan", [])),
+                "Rollout": json.dumps(rollout, ensure_ascii=False, indent=2),
             }
         )
     routing = _table(
@@ -930,6 +971,7 @@ def build_actual_harness_snapshot(smoke: pathlib.Path | None = None) -> dict:
             "kind": str(item.get("kind", "")),
             "transcript": str(item.get("transcript", "")),
             "tool": str(item.get("tool_name", "")),
+            "Raw action": json.dumps(item, ensure_ascii=False, indent=2),
         }
         for index, item in enumerate(actions)
         if isinstance(item, dict)
@@ -948,6 +990,7 @@ def build_actual_harness_snapshot(smoke: pathlib.Path | None = None) -> dict:
             "decided": str(decision.get("decided", "")),
             "replied": str(decision.get("replied", "")),
             "reply_plan": ", ".join(str(x) for x in decision.get("reply_plan", [])),
+            "Raw rollout": json.dumps(decision, ensure_ascii=False, indent=2),
         }
         for decision in decisions
         if isinstance(decision, dict)
@@ -959,6 +1002,7 @@ def build_actual_harness_snapshot(smoke: pathlib.Path | None = None) -> dict:
             "ok": str(item.get("ok", "")),
             "result": str(item.get("result", "")),
             "latency_ms": str(item.get("latency_ms", "")),
+            "Raw feedback": json.dumps(item, ensure_ascii=False, indent=2),
         }
         for index, item in enumerate(feedback)
         if isinstance(item, dict)

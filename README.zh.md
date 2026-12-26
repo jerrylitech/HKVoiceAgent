@@ -1,4 +1,4 @@
-# HK Voice Agent
+# 🎙️ 概述
 
 [![CI](https://github.com/jerrylitech/HKVoiceAgent/actions/workflows/ci.yml/badge.svg)](https://github.com/jerrylitech/HKVoiceAgent/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/downloads/)
 
@@ -23,7 +23,7 @@ data -> model -> training -> inference -> harness -> eval -> safety -> ops
 | Harness | `hkvoiceagent/harness/` | 带种子的场景模拟器（日常 / 办公 / 座舱场景族；噪声、barge-in、多音区）、三语 turn 生成 + 回答语言策略（yue / zh / en）、全双工会话管理器（话权策略、打断回退）、工具调用沙盒、六段轨迹 schema、热词偏置、说话人分离 ≤ 8 人 |
 | 评测 | `hkvoiceagent/eval/` | WER/CER、混说 MER/SEAME、UTMOS/DNSMOS/NISQA/seed-tts-eval、RTF、任务成功率、工具调用准确率、barge-in 恢复率、post-stop wait、双工交互门、语言一致性门、污染检查 |
 | 安全 | `docs/safety-playbook.zh.md` | 发布前红蓝对抗门：声音克隆授权、深伪滥用、音频提示注入、PII 脱敏、水印检查；本地优先隐私默认 |
-| 运维 | `hkvoiceagent/telemetry/`、`deploy/` | OpenTelemetry、Prometheus、Grafana、SLO、金丝雀 + 回滚门、带标注 / 反馈 / SMOKE 标签的八阶段 smoke dashboard、本地反馈采集器、飞轮运营、坏例看板 |
+| 运维 | `hkvoiceagent/telemetry/`、`deploy/` | OpenTelemetry、Prometheus、Grafana、SLO、金丝雀 + 回滚门、带标注 / 反馈 / 测试标签的八阶段 smoke dashboard、本地反馈采集器、飞轮运营、坏例看板 |
 
 发布前先过红蓝安全手册（`docs/safety-playbook.zh.md`）；金丝雀与回滚门随后落在运维。
 
@@ -50,7 +50,7 @@ make qa        # ruff check + format --check + mypy + pytest（仅 CPU，无网�
 `hkvoiceagent/telemetry/` 与 `deploy/`；CI 不运行任何训练或服务任务。
 
 smoke runner 写出 `artifacts/smoke/dashboard.html`（带 ANNOTATION、FEEDBACK、PEOPLE、
-SMOKE、DOCS 标签、示例账号登录、账号切换与按角色限制标签权限的账号菜单、本轮本地 smoke 实测遥测的八阶段标签页）；
+DOCS、TEST 标签、示例账号登录、账号切换与按角色限制标签权限的账号菜单、本轮本地 smoke 实测遥测的八阶段标签页）；
 FEEDBACK 标签提交到本地反馈采集器
 （`python -m hkvoiceagent.harness.user_feedback_collector serve`，
 `http://127.0.0.1:8788/feedback`）。已核验且同意的提交导出为数据增强候选。

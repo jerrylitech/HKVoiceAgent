@@ -1,10 +1,10 @@
-# HK Voice Agent
+# 🎙️ Overview
 
 [![CI](https://github.com/jerrylitech/HKVoiceAgent/actions/workflows/ci.yml/badge.svg)](https://github.com/jerrylitech/HKVoiceAgent/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/downloads/)
 
 English | [中文](README.zh.md)
 
-**A [Voice Agent](https://jerrylitech.github.io/#agent-voice) subproject: an open lifecycle for multilingual (Hong Kong trilingual code-switching) voice agents.**
+**A subproject of [Voice Agent](https://jerrylitech.github.io/#agent-voice): an open lifecycle for multilingual (Hong Kong trilingual code-switching) voice agents.**
 
 HK Voice Agent turns open speech corpora into a multilingual voice assistant. Every
 lifecycle stage has scripts and configs in this repository, with telemetry-first
@@ -26,7 +26,7 @@ data -> model -> training -> inference -> harness -> eval -> safety -> ops
 | Harness | `hkvoiceagent/harness/` | seeded scenario simulator (daily / office / cockpit families; noise, barge-in, multi-zone), trilingual turn generator + response-language policy (yue / zh / en), full-duplex session manager (floor policy, barge-in rollback), tool-calling sandbox, six-segment trajectory schema, hotword biasing, diarization ≤ 8 speakers |
 | Eval | `hkvoiceagent/eval/` | WER/CER, code-switch MER/SEAME, UTMOS/DNSMOS/NISQA/seed-tts-eval, RTF, task success, tool-call accuracy, barge-in recovery, post-stop wait, duplex interaction gates, language-consistency gates, contamination checks |
 | Safety | `docs/safety-playbook.md` | pre-release red/blue gates: voice-clone consent, deepfake misuse, audio prompt injection, PII desensitization, watermark checks; local-first privacy |
-| Ops | `hkvoiceagent/telemetry/`, `deploy/` | OpenTelemetry, Prometheus, Grafana, SLOs, canary + rollback gates, eight-stage smoke dashboard with annotation / feedback / smoke tabs, local feedback collector, flywheel operations, bad-case kanban |
+| Ops | `hkvoiceagent/telemetry/`, `deploy/` | OpenTelemetry, Prometheus, Grafana, SLOs, canary + rollback gates, eight-stage smoke dashboard with annotation / feedback / test tabs, local feedback collector, flywheel operations, bad-case kanban |
 
 The red/blue safety playbook (`docs/safety-playbook.md`) passes before release; canary and
 rollback gates then run in Ops.
@@ -55,7 +55,7 @@ corpus-scale audio runs use `hkvoiceagent/train/configs/`, `hkvoiceagent/telemet
 and `deploy/` at production kickoff; CI runs no training or serving job.
 
 The smoke runner writes `artifacts/smoke/dashboard.html` (eight-stage tabs with ANNOTATION,
-FEEDBACK, PEOPLE, SMOKE and DOCS tabs, an account menu with demo sign-in, account switching
+FEEDBACK, PEOPLE, DOCS and TEST tabs, an account menu with demo sign-in, account switching
 and role-based tab access, and actual local smoke telemetry from this run's artifacts); the FEEDBACK tab posts to the local feedback
 collector
 (`python -m hkvoiceagent.harness.user_feedback_collector serve`,

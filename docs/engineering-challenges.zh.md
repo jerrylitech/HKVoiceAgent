@@ -1,6 +1,5 @@
-# 工程难点
+# 分析
 
-> English: [engineering-challenges.md](engineering-challenges.md)
 
 本仓库的产品定位是香港版的大众消费级语音助手——可以理解为「香港豆包」：
 粤语（yue）、普通话（zh）、英语（en）在同一轮对话里混着听、混着说，用用户

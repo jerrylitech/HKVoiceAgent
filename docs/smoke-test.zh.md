@@ -1,6 +1,5 @@
 # Smoke 测试
 
-> English: [smoke-test.md](smoke-test.md)
 
 本地 smoke 用小数据和小模型把整条语音链路跑通，验证接线与延迟量级。它不验证
 质量门：WER / CER、方言切片与反作弊需要语料规模和 GPU（`docs/eval-metrics.zh.md`）。
@@ -49,22 +48,22 @@
   以及带各阶段耗时的 `smoke-report.json`。
 - `artifacts/smoke/dashboard.html` 是本次运行渲染的临时 dashboard，固定标题
   "HK Voice Agent Dashboard"，八阶段布局（数据 / 模型 / 训练 / 推理 / Harness /
-  评测 / 安全 / 运维）加 ANNOTATION、FEEDBACK、PEOPLE、SMOKE、DOCS 标签，做成横向
+  评测 / 安全 / 运维）加 ANNOTATION、FEEDBACK、PEOPLE、DOCS、TEST 标签，做成横向
   可点击的标签卡，不带阶段序号（每次只显示一个面板），地球图标语言菜单可选择
   English / 中文，地球图标右侧的人形图标账号按键弹出登录 / 切换账号 /
-  退出登录 / 重置示例角色与权限操作，切换账号展开可切换用户列表。
+  退出登录操作，切换账号展开可切换用户列表。
   登录弹窗提供三个示例用户：陈杰（管理员）、林雨（标注员）、王浩（体验官）。
-  登录会话、角色覆盖、人员权限与语言选择保存在浏览器 `localStorage`；当前静态
+  登录会话、角色覆盖、人员权限、人员状态与语言选择保存在浏览器 `localStorage`；当前静态
   dashboard 未接入服务端数据库。当前标签写入 URL hash，刷新后恢复；吸顶标签栏
   会把当前标签滚动到可视区域，切换标签后阶段面板对齐在标签栏下方。角色默认权限：管理员逐项列出全部标签；
-  研究员：data、model、training、inference、harness、eval、safety、smoke、docs；
-  运维员：inference、harness、eval、safety、ops、feedback、smoke、docs；审核员：
+  研究员：data、model、training、inference、harness、eval、safety、test、docs；
+  运维员：inference、harness、eval、safety、ops、feedback、test、docs；审核员：
   data、annotation、eval、docs；标注员：data、annotation、docs；体验官：
   feedback、docs。人员管理
   为每个用户按权限项直接渲染可编辑 checkbox；角色默认权限初始勾选，所有权限项
-  都可独立切换。
+  都可独立切换。人员状态下拉框只有启用与停用两个选项。
   退出登录后隐藏全部标签并显示登录提示；已登录账号权限被全部移除后显示无权限
-  提示并提供重置按键；键盘切换标签（ArrowLeft / ArrowRight / Home / End）。DATA 标签
+  提示；键盘切换标签（ArrowLeft / ArrowRight / Home / End）。DATA 标签
   承载本地语料规模、manifest 片段分布直方图、可筛选样本浏览器（语种、场景、
   噪声、许可）、音频漏斗、配比表、manifest 行与 smoke 计数。ANNOTATION 标签
   承载等待审阅的 clip 级 manifest 队列，不渲染模拟标注员名单。OPS 标签承载本地
@@ -74,9 +73,11 @@
   回复音频、展开 / 收起 trajectory JSON；产物与配置内容直接内联在对应面板中，
   不再使用外部“打开”按键。DOCS 标签把项目 README 与 `docs/*.md` 按系统总体
   设计与八个生命周期阶段渲染为中英双子文档，带侧栏导航、按页面语言切换的正文
-  与源码链接，不使用 iframe。SMOKE 标签聚合各阶段单次 smoke 结果，并为每个阶段
-  提供单独运行按键。CLI 把它的 `file://` 链接打印到终端，现代终端可直接点击打开。
-  每次运行重新生成，已 git 忽略。
+  与源码链接，不使用 iframe。TEST 标签把单元测试排成表格，表头为阶段、说明、
+  测试与结果。测试列只有一个 `Test` 按键，复制命令并创建名为
+  `yyyymmdd-hhmm-test` 的任务；结果列是 `View` 按键，跳转到对应生命周期阶段视图。
+  初始 smoke 任务使用同样的时间戳格式。CLI 把它的 `file://` 链接打印到终端，
+  现代终端可直接点击打开。每次运行重新生成，已 git 忽略。
 - `site/index.html` 与 `site/dashboard.html` 是同一 dashboard 的已提交发布页；
   `site/docs.html` 作为独立发布页保留原项目主页。dashboard、遥测或产物变更后
   运行 `make site-dashboard` 刷新。

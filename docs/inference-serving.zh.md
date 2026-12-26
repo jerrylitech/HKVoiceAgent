@@ -1,6 +1,5 @@
 # 推理与服务
 
-> English: [inference-serving.md](inference-serving.md)
 
 两个部署层，一条延迟信条：用户说完之后可感知的尾延迟，比平均吞吐更重要。
 
