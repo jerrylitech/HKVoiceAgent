@@ -237,6 +237,12 @@ def test_dashboard_renders_report_and_file_link(tmp_path):
     assert report["tier"] in page
     assert "<title>🎙️ HK Voice Agent</title>" in page
     assert '<header class="top"><div class="header-copy">' in page
+    assert (
+        '<a class="header-github" href="https://github.com/jerrylitech/HKVoiceAgent" '
+        'target="_blank" rel="noreferrer" aria-label="HKVoiceAgent on GitHub">'
+        '<svg class="github-icon"'
+    ) in page
+    assert "</svg><span>HKVoiceAgent</span></a>" in page
     assert 'class="page-eyebrow"' not in page and 'class="run-meta"' not in page
     assert 'class="page-subtitle"' not in page
     assert '<h3 class="doc-title"' in page
@@ -327,7 +333,7 @@ def test_dashboard_renders_report_and_file_link(tmp_path):
     assert "（TensorBoard 标签）" not in ui_page
     assert "(live measurement)" not in ui_page and "（实测）" not in ui_page
     assert ">打开 " not in ui_page
-    assert 'target="_blank"' not in ui_page
+    assert ui_page.count('target="_blank"') == 1
     test_panel = page.split('data-stage-panel="test"', 1)[1]
     assert test_panel.count('data-en="Test" data-zh="测试">Test</button>') == 8
     assert test_panel.count('data-en="View" data-zh="查看">View</button>') == 8
