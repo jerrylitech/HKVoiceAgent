@@ -1,4 +1,4 @@
-# 语言策略：香港三语混听混说
+# 语言策略
 
 > English: [language-policy.md](language-policy.md)
 

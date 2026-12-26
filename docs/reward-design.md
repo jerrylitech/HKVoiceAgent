@@ -1,4 +1,4 @@
-# Reward design: gated partial credit + process rewards
+# Reward design
 
 > 中文版: [reward-design.zh.md](reward-design.zh.md)
 

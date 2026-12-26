@@ -1,4 +1,4 @@
-# 安全 playbook：发布前红蓝门
+# 安全门禁
 
 > English: [safety-playbook.md](safety-playbook.md)
 

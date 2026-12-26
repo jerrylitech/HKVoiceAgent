@@ -18,7 +18,7 @@ data -> model -> training -> inference -> harness -> eval -> safety -> ops
 |---|---|---|
 | 数据 | `hkvoiceagent/data/` | Ray Data 音频漏斗（解码 -> 16 kHz 单声道 -> silero VAD -> 切分 -> 强制对齐 -> langID -> 去重 -> SNR 过滤 -> 版本化发布），逐源 license 审计门，数据闭环飞轮，合成三防 QC |
 | 模型 | `docs/model-selection.zh.md` | ASR：Qwen3-ASR 1.7B/0.6B（22 种汉语方言含粤语）、SenseVoice Small（yue / zh / en）、MOSS-Transcribe-Diarize、Whisper-large-v3 教师；TTS：CosyVoice2（生产；原生 `yue` 与 `zh/en` code-switch token）、Qwen3-TTS-12Hz（smoke + A/B）、Higgs Audio v3（仅研究）；S2S：Qwen2.5-Omni |
-| 训练 | `hkvoiceagent/train/configs/` | SFT + 拒绝采样；ASR GRPO `R = gate(langID)·(1−CER)`；TTS SFT+DPO（UTMOS/NISQA 仅作离线偏好标注）；agent GRPO 轨迹级 + 过程奖励 |
+| 训练 | `hkvoiceagent/train/configs/` | SFT + 拒绝采样；ASR GRPO `R = gate(langID)*(1−CER)`；TTS SFT+DPO（UTMOS/NISQA 仅作离线偏好标注）；agent GRPO 轨迹级 + 过程奖励 |
 | 推理 | `docs/inference-serving.zh.md` | SGLang-Omni MLX 端侧（Apple silicon）、vLLM / faster-whisper 服务端分层、流式部分提交、post-stop wait 指标 |
 | Harness | `hkvoiceagent/harness/` | 带种子的场景模拟器（日常 / 办公 / 座舱场景族；噪声、barge-in、多音区）、三语 turn 生成 + 回答语言策略（yue / zh / en）、全双工会话管理器（话权策略、打断回退）、工具调用沙盒、六段轨迹 schema、热词偏置、说话人分离 ≤ 8 人 |
 | 评测 | `hkvoiceagent/eval/` | WER/CER、混说 MER/SEAME、UTMOS/DNSMOS/NISQA/seed-tts-eval、RTF、任务成功率、工具调用准确率、barge-in 恢复率、post-stop wait、双工交互门、语言一致性门、污染检查 |
@@ -50,7 +50,7 @@ make qa        # ruff check + format --check + mypy + pytest（仅 CPU，无网�
 `hkvoiceagent/telemetry/` 与 `deploy/`；CI 不运行任何训练或服务任务。
 
 smoke runner 写出 `artifacts/smoke/dashboard.html`（带 ANNOTATION、FEEDBACK、PEOPLE、
-SMOKE 标签、示例账号登录、账号切换与按角色限制标签权限的账号菜单、参考规模遥测的八阶段标签页）；
+SMOKE、DOCS 标签、示例账号登录、账号切换与按角色限制标签权限的账号菜单、本轮本地 smoke 实测遥测的八阶段标签页）；
 FEEDBACK 标签提交到本地反馈采集器
 （`python -m hkvoiceagent.harness.user_feedback_collector serve`，
 `http://127.0.0.1:8788/feedback`）。已核验且同意的提交导出为数据增强候选。

@@ -21,7 +21,7 @@ data -> model -> training -> inference -> harness -> eval -> safety -> ops
 |---|---|---|
 | Data | `hkvoiceagent/data/` | Ray Data audio funnel (decode -> 16 kHz mono -> silero VAD -> segment -> forced alignment -> langID -> dedup -> SNR filter -> versioned release), license-audit gate per source, closed flywheel, synthesis three-prevention QC |
 | Model | `docs/model-selection.md` | ASR: Qwen3-ASR 1.7B/0.6B (22 Chinese dialects incl. Cantonese), SenseVoice Small (yue / zh / en), MOSS-Transcribe-Diarize, Whisper-large-v3 teacher; TTS: CosyVoice2 (production; native `yue` + `zh/en` code-switch tokens), Qwen3-TTS-12Hz (smoke + A/B), Higgs Audio v3 (research-only); S2S: Qwen2.5-Omni |
-| Training | `hkvoiceagent/train/configs/` | SFT + rejection sampling; ASR GRPO `R = gate(langID)·(1−CER)`; TTS SFT+DPO (UTMOS/NISQA as offline labeler); agent GRPO with trajectory + process rewards |
+| Training | `hkvoiceagent/train/configs/` | SFT + rejection sampling; ASR GRPO `R = gate(langID)*(1−CER)`; TTS SFT+DPO (UTMOS/NISQA as offline labeler); agent GRPO with trajectory + process rewards |
 | Inference | `docs/inference-serving.md` | SGLang-Omni MLX on-device (Apple silicon), vLLM / faster-whisper server tiers, streaming partial commit, post-stop wait metric |
 | Harness | `hkvoiceagent/harness/` | seeded scenario simulator (daily / office / cockpit families; noise, barge-in, multi-zone), trilingual turn generator + response-language policy (yue / zh / en), full-duplex session manager (floor policy, barge-in rollback), tool-calling sandbox, six-segment trajectory schema, hotword biasing, diarization ≤ 8 speakers |
 | Eval | `hkvoiceagent/eval/` | WER/CER, code-switch MER/SEAME, UTMOS/DNSMOS/NISQA/seed-tts-eval, RTF, task success, tool-call accuracy, barge-in recovery, post-stop wait, duplex interaction gates, language-consistency gates, contamination checks |
@@ -55,8 +55,8 @@ corpus-scale audio runs use `hkvoiceagent/train/configs/`, `hkvoiceagent/telemet
 and `deploy/` at production kickoff; CI runs no training or serving job.
 
 The smoke runner writes `artifacts/smoke/dashboard.html` (eight-stage tabs with ANNOTATION,
-FEEDBACK, PEOPLE and SMOKE tabs, an account menu with demo sign-in, account switching
-and role-based tab access, and reference-scale telemetry); the FEEDBACK tab posts to the local feedback
+FEEDBACK, PEOPLE, SMOKE and DOCS tabs, an account menu with demo sign-in, account switching
+and role-based tab access, and actual local smoke telemetry from this run's artifacts); the FEEDBACK tab posts to the local feedback
 collector
 (`python -m hkvoiceagent.harness.user_feedback_collector serve`,
 `http://127.0.0.1:8788/feedback`). Verified consenting submissions export as augmentation

@@ -12,7 +12,7 @@
    manifest，目标 = 对齐转写。
 2. **拒绝采样** - best-of-n 转写仅在相对强制对齐参考的 CER 低于 0.10 且
    langID 门通过时保留；保留池喂第二轮 SFT。
-3. **GRPO**（`grpo_asr.yaml`）- `R = gate(langID) · (1 − CER)`，打分前先过
+3. **GRPO**（`grpo_asr.yaml`）- `R = gate(langID) * (1 − CER)`，打分前先过
    decode -> align -> langID 阶段门。连续部分分让全组不完美时组内方差仍
    存活（`docs/reward-design.zh.md`）。
 4. **OPD 选项** - Whisper-large-v3 作在线蒸馏教师；先跑 KL 差距审计，
@@ -35,10 +35,10 @@
 3. **S2S 后训练** - 同一配方落在 Qwen2.5-Omni；晋升以级联为
    门（`docs/model-selection.zh.md`）。
 4. **全双工 episode** - 双工运行叠加
-   `R = 0.5 · interruption_correctness + 0.3 · double_talk_resolution + 0.2 · backchannel_coverage`，
+   `R = 0.5 * interruption_correctness + 0.3 * double_talk_resolution + 0.2 * backchannel_coverage`，
    由 harness 侧事件日志打分（`docs/full-duplex.zh.md`）。
 5. **三语 episode** - 回答语言决策叠加
-   `R = 0.5 · 回答语言准确率 + 0.3 · 语码转换保留率 + 0.2 · (1 − 语言混淆率)`，
+   `R = 0.5 * 回答语言准确率 + 0.3 * 语码转换保留率 + 0.2 * (1 − 语言混淆率)`，
    由回答语言决策日志打分（`docs/language-policy.zh.md`）。
 
 ## 参考真值与验证锚点
@@ -46,7 +46,7 @@
 HK Voice Agent 没有黄金 RTL；每类模型都有可审计的参考锚点：
 
 - **ASR**：强制对齐与种子转写锚定拒绝采样（CER < 0.10 加 langID）与 GRPO
-  （`R = gate(langID) · (1 − CER)`）。
+  （`R = gate(langID) * (1 − CER)`）。
 - **TTS**：已授权参考音频锚定 zero-shot 合成；合成 QC 检查编辑相似度 >= 0.85、
   直方图 KL <= 0.15、8-gram 重叠 <= 0.2；UTMOS / NISQA 只离线标注 DPO 配对，
   绝不作 RL 奖励。

@@ -1,0 +1,675 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="HK Voice Agent: an engineering repo for Hong Kong trilingual voice agents covering an audio data flywheel, ASR/TTS/dialogue post-training, on-device streaming inference, a seeded scenario harness (daily / office / cockpit), gated evaluation, safety controls and telemetry operations. Repository documentation with code-level links.">
+  <meta name="theme-color" content="#07111f">
+  <title>HK Voice Agent</title>
+  <script>
+    try {
+      const savedTheme = localStorage.getItem("HK Voice Agent-theme");
+      document.documentElement.dataset.theme = savedTheme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      const savedLanguage = localStorage.getItem("HK Voice Agent-language");
+      document.documentElement.lang = savedLanguage || "en";
+    } catch { document.documentElement.dataset.theme = "dark"; }
+  </script>
+  <style>
+    :root {
+      --paper: #f3f7fc;
+      --paper-soft: #e6eef8;
+      --panel: rgba(255,255,255,.72);
+      --ink: #0b1626;
+      --muted: #53657c;
+      --line: rgba(17,42,76,.18);
+      --accent: #6c7cff;
+      --accent-soft: color-mix(in srgb, var(--accent) 13%, transparent);
+      --reverse: #f7fbff;
+    }
+    :root[data-theme="dark"] {
+      --paper: #07111f;
+      --paper-soft: #0a192b;
+      --panel: rgba(12,29,50,.72);
+      --ink: #f2f7ff;
+      --muted: #9db0ca;
+      --line: rgba(207,225,255,.16);
+    }
+    * { box-sizing: border-box; }
+    html { font-size: 17px; scroll-behavior: smooth; scroll-padding-top: 110px; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 82% 0, color-mix(in srgb, var(--accent) 20%, transparent), transparent 30rem),
+        linear-gradient(145deg, var(--paper), var(--paper-soft));
+      font-family: "Baskerville", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", "Songti SC", "STSong", "SimSun", serif;
+      min-height: 100vh;
+    }
+    a { color: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    .shell { width: min(1380px, calc(100% - 96px)); margin: 0 auto; }
+    .topbar { position: fixed; z-index: 100; top: 0; left: 0; width: 100%; height: 88px; border-bottom: 1px solid transparent; transition: height 300ms ease, border-color 300ms ease, background-color 300ms ease; }
+    .topbar.is-scrolled { height: 72px; border-color: var(--line); background: color-mix(in srgb, var(--paper) 90%, transparent); backdrop-filter: blur(18px); }
+    .topbar-inner { width: 100%; height: 100%; margin: 0; padding-inline: max(48px, calc((100vw - 1380px) / 2)); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 24px; }
+    .brand { display: flex; align-items: center; justify-self: start; gap: 12px; text-decoration: none; }
+    .brand-mark { display: grid; place-items: center; width: 35px; height: 35px; border: 1px solid var(--ink); color: var(--ink); font: 700 .82rem/1 "Consolas", monospace; }
+    .brand strong { display: block; font-family: "Constantia", "Iowan Old Style", Georgia, serif; font-size: 1.18rem; font-weight: 600; letter-spacing: -.035em; line-height: 1.2; }
+    .nav { display: flex; justify-content: center; gap: 16px; }
+    @media (max-width: 1340px) { .nav { display: none; } }
+    .nav a { position: relative; color: var(--ink); font-family: "Baskerville", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", "Songti SC", "STSong", "SimSun", serif; font-size: .82rem; font-weight: 550; letter-spacing: 0; text-decoration: none; text-transform: none; }
+    .nav a::after { position: absolute; right: 0; bottom: -7px; left: 0; height: 1px; content: ""; background: currentColor; transform: scaleX(0); transform-origin: right; transition: transform 250ms ease; }
+    .nav a:hover::after, .nav a:focus-visible::after, .nav a.is-active::after { transform: scaleX(1); transform-origin: left; }
+    .controls { display: flex; align-items: center; justify-self: end; gap: 14px; }
+    .control { padding: 0; border: 0; color: var(--ink); background: transparent; cursor: pointer; font-family: "Aptos", "Segoe UI", sans-serif; }
+    .control[data-language] { display: flex; align-items: center; gap: 6px; padding: 8px 2px; font-family: "SFMono-Regular", "Cascadia Code", "Roboto Mono", "Liberation Mono", monospace; font-size: .82rem; font-weight: 600; }
+    .control[data-language] > span:not(.language-divider) { color: var(--muted); transition: color 180ms ease; }
+    .control[data-language] > span.is-current { color: var(--ink); }
+    .language-divider { color: color-mix(in srgb, var(--ink) 34%, transparent); }
+    .control[data-theme-toggle] { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--line-strong); transition: color 180ms ease, border-color 180ms ease, background 180ms ease, transform 220ms ease; }
+    .control[data-theme-toggle]:hover { color: var(--paper); border-color: var(--accent); background: var(--accent); transform: rotate(8deg); }
+    .theme-icon { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .theme-icon-sun { display: none; }
+    :root[data-theme="dark"] .theme-icon-sun { display: block; }
+    :root[data-theme="dark"] .theme-icon-moon { display: none; }
+    .hero { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 48px; align-items: center; padding-top: calc(88px + 72px); padding-bottom: 64px; }
+    .hero-copy { min-width: 0; }
+    .stage-index { color: var(--accent); font: 650 .72rem/1.4 "Consolas", monospace; letter-spacing: .12em; }
+    h1, h2, h3 { margin: 0; }
+    .hero-title { max-width: 1180px; font-family: "Constantia", "Iowan Old Style", Georgia, serif; font-size: clamp(3.8rem, 5.2vw, 5.8rem); font-weight: 400; letter-spacing: -.045em; line-height: 1.08; }
+    .hero-title > span { display: block; }
+    html[lang="en"] .hero-title { font-size: clamp(3.2rem, 4.35vw, 4.9rem); letter-spacing: -.05em; }
+    .hero-title-accent { color: var(--accent); font-style: italic; }
+    html[lang="zh"] .hero-title { font-size: clamp(3.8rem, 5.2vw, 5.8rem); font-style: normal; letter-spacing: -.045em; line-height: 1.1; }
+    html[lang="zh"] .hero-title-accent { font-style: normal; }
+    .hero-title .is-streaming::after { display: inline-block; width: .06em; height: .82em; margin-left: .08em; background: var(--accent); content: ""; vertical-align: -.05em; animation: caret 720ms steps(1, end) infinite; }
+    @keyframes caret { 50% { opacity: 0; } }
+    .hero-subtitle { max-width: 910px; margin: 32px 0 0; color: var(--ink); font-family: "Baskerville", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", "Songti SC", "STSong", "SimSun", serif; font-size: clamp(1.06rem, 1.2vw, 1.24rem); line-height: 1.78; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 34px; }
+    .action { display: inline-flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 22px; border: 1px solid var(--accent); text-decoration: none; font-family: "Baskerville", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", "Songti SC", "STSong", "SimSun", serif; font-size: .95rem; font-weight: 600; letter-spacing: .01em; }
+    .action.primary { color: var(--reverse); background: var(--accent); }
+    .action:hover { transform: translateY(-2px); }
+    .github-icon { width: 20px; height: 20px; fill: currentColor; }
+    .github-arrow { margin-left: 4px; font-size: 1rem; line-height: 1; transform: translateY(-1px); }
+    .section { padding-block: clamp(64px, 8vw, 110px); border-top: 1px solid var(--line); }
+    .section-head { margin-bottom: 38px; }
+    .section-head h2 { font: 400 clamp(2.4rem, 4vw, 4.2rem)/1 Georgia, serif; letter-spacing: -.045em; }
+    .section-head p { max-width: 860px; margin: 12px 0 0; color: var(--muted); line-height: 1.7; }
+    .principles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .principles article { min-height: 210px; padding: 24px; border: 1px solid var(--line); background: var(--panel); }
+    .principles span { color: var(--accent); font: 650 .75rem/1 "Consolas", monospace; }
+    .principles h3 { margin-top: 26px; font: 400 1.45rem/1.2 Georgia, serif; }
+    .principles p { color: var(--muted); line-height: 1.65; }
+    .stage-section { padding: 40px 0 46px; border-top: 1px solid var(--line); }
+    .stage-section:first-of-type { border-top: 0; padding-top: 8px; }
+    .stage-section h3 { margin-top: 14px; font: 400 clamp(1.7rem, 2.4vw, 2.3rem)/1.2 Georgia, serif; letter-spacing: -.02em; }
+    .stage-lead { max-width: 920px; margin: 18px 0 0; font-size: 1.06rem; line-height: 1.8; }
+    .stage-body { max-width: 920px; margin: 14px 0 0; color: var(--muted); line-height: 1.78; }
+    .cite { color: var(--accent); font: 600 .76em/1.4 "SFMono-Regular", "Cascadia Code", "Roboto Mono", monospace; text-decoration: none; border-bottom: 1px dotted color-mix(in srgb, var(--accent) 55%, transparent); transition: border-color 160ms ease; }
+    .cite:hover { border-bottom-style: solid; }
+    .roles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 24px; }
+    .roles article { padding: 18px 20px; border: 1px solid var(--line); background: var(--panel); }
+    .roles article > span { color: var(--accent); font: 650 .68rem/1.4 "Consolas", monospace; letter-spacing: .12em; }
+    .roles p { margin: 10px 0 0; color: var(--muted); font-size: .92rem; line-height: 1.7; }
+    .repo { margin-top: 22px; padding: 20px; border: 1px solid var(--line); background: color-mix(in srgb, var(--accent) 4%, var(--panel)); }
+    .repo-label { color: var(--accent); font: 650 .7rem/1.4 "Consolas", monospace; letter-spacing: .12em; }
+    .repo-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .repo-links a { max-width: 100%; overflow-wrap: anywhere; padding: 5px 10px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); font: 600 .74rem/1.4 "SFMono-Regular", "Cascadia Code", "Roboto Mono", monospace; text-decoration: none; transition: color 160ms ease, border-color 160ms ease; }
+    .repo-links a:hover { color: var(--ink); border-color: var(--accent); }
+    .repo-links a::after { margin-left: 6px; content: "↗"; color: var(--accent); }
+    .check { margin: 14px 0 0; color: var(--ink); font-size: .9rem; line-height: 1.7; }
+    .codeblock { position: relative; margin: 14px 0 0; border: 1px solid var(--line); background: color-mix(in srgb, var(--paper-soft) 88%, black 5%); }
+    :root[data-theme="dark"] .codeblock { background: rgba(3, 10, 20, .6); }
+    .codeblock pre { margin: 0; padding: 16px 18px; overflow-x: auto; }
+    .codeblock code { font: .8rem/1.65 "SFMono-Regular", "Cascadia Code", "Roboto Mono", "Liberation Mono", monospace; white-space: pre; color: var(--ink); }
+    .copy { position: absolute; top: 8px; right: 8px; padding: 4px 10px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); cursor: pointer; font: 600 .68rem/1 "Consolas", monospace; }
+    .copy:hover { color: var(--ink); border-color: var(--accent); }
+    .tbl-wrap { overflow-x: auto; margin-top: 18px; border: 1px solid var(--line); }
+    table.tbl { width: 100%; border-collapse: collapse; background: var(--panel); font-size: .84rem; }
+    .tbl th, .tbl td { padding: 10px 14px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; line-height: 1.55; }
+    .tbl th { color: var(--accent); font: 650 .72rem/1.4 "Consolas", monospace; letter-spacing: .08em; text-transform: uppercase; }
+    .tbl td { color: var(--muted); }
+    .tbl td:first-child { color: var(--ink); }
+    .checklist { margin: 18px 0 0; padding: 0; list-style: none; }
+    .checklist li { position: relative; padding: 10px 0 10px 28px; border-bottom: 1px solid var(--line); color: var(--muted); line-height: 1.6; }
+    .checklist li::before { position: absolute; top: 10px; left: 0; content: "▢"; color: var(--accent); }
+    @media (max-width: 860px) {
+      .topbar { height: 76px; }
+      .topbar-inner { padding-inline: 24px; }
+      .hero { padding-top: calc(76px + 66px); }
+      .nav { display: none; }
+      .hero-subtitle { max-width: 680px; }
+      html[lang="en"] .hero-title { font-size: clamp(2.55rem, 8.5vw, 3.8rem); }
+      html[lang="zh"] .hero-title { font-size: clamp(3.2rem, 10.2vw, 5.1rem); line-height: 1.14; }
+      .section-head { grid-template-columns: 1fr; gap: 10px; }
+      .principles { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 560px) {
+      .shell { width: min(100% - 32px, 1380px); }
+      .control { padding-inline: 9px; }
+      html[lang="en"] .hero-title { font-size: clamp(2rem, 7.8vw, 3.05rem); line-height: 1.1; }
+      html[lang="zh"] .hero-title { font-size: clamp(2.7rem, 10.8vw, 3.75rem); line-height: 1.16; }
+      .hero-subtitle { margin-top: 26px; font-size: .94rem; }
+      .principles, .roles { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; scroll-behavior: auto !important; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="#top">
+        <span class="brand-mark">JL</span>
+        <span><strong>Jialiang Li's HK Voice Agent</strong></span>
+      </a>
+      <nav class="nav" aria-label="Project navigation">
+        <a href="#data" data-en="Data" data-zh="数据">Data</a>
+        <a href="#model" data-en="Model" data-zh="模型">Model</a>
+        <a href="#training" data-en="Training" data-zh="训练">Training</a>
+        <a href="#inference" data-en="Inference" data-zh="推理">Inference</a>
+        <a href="#harness" data-en="Harness" data-zh="Harness">Harness</a>
+        <a href="#eval" data-en="Eval" data-zh="评测">Eval</a>
+        <a href="#safety" data-en="Safety" data-zh="安全">Safety</a>
+        <a href="#ops" data-en="Ops" data-zh="运维">Ops</a>
+        <a href="index.html" target="_top" data-en="Dashboard" data-zh="Dashboard">Dashboard</a>
+      </nav>
+      <div class="controls">
+        <button class="control" type="button" data-language><span data-language-current="en">EN</span><span class="language-divider">/</span><span data-language-current="zh">中文</span></button>
+        <button class="control" type="button" data-theme-toggle aria-label="Switch to dark mode" aria-pressed="false"><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5"></circle><path d="M12 2v2.2M12 19.8V22M4.93 4.93l1.56 1.56M17.51 17.51l1.56 1.56M2 12h2.2M19.8 12H22M4.93 19.07l1.56-1.56M17.51 6.49l1.56-1.56"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.3A8.5 8.5 0 0 1 8.7 3.8 8.5 8.5 0 1 0 20.2 15.3Z"></path></svg></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell" id="top">
+    <section class="hero">
+      <div class="hero-copy">
+        <h1 class="hero-title">
+          <span data-en="Hi! I’m" data-zh="Hi！我是">Hi! I’m</span>
+          <span class="hero-title-accent" data-en="Jialiang Li’s HK Voice Agent" data-zh="李嘉梁的HK Voice Agent">Jialiang Li’s HK Voice Agent</span>
+          <span data-en="A Reproducible Pipeline" data-zh="可复现的工程流水线">A Reproducible Pipeline</span>
+          <span class="hero-title-accent" data-en="for Multilingual Voice Agents" data-zh="面向多语言语音 Agent">for Multilingual Voice Agents</span>
+        </h1>
+        <p class="hero-subtitle" data-en="HK Voice Agent is an open pipeline for building a Cantonese, Mandarin and English voice assistant that can mix languages inside one conversation and follow an explicit reply-language policy. It covers a gated audio data flywheel, ASR / TTS / dialogue post-training, on-device streaming inference, and a seeded scenario harness (daily / office / cockpit) with replayable regressions." data-zh="HK Voice Agent 是用于构建粤语、普通话与英语语音助手的开放流水线，支持同一段对话内混用多种语言，并由显式回答语言策略决定回复语种。系统包含门控音频数据飞轮、ASR / TTS / 对话后训练、端侧流式推理，以及可重放回归的带种子场景 harness（日常 / 办公 / 座舱）。">HK Voice Agent is an open pipeline for building a Cantonese, Mandarin and English voice assistant that can mix languages inside one conversation and follow an explicit reply-language policy. It covers a gated audio data flywheel, ASR / TTS / dialogue post-training, on-device streaming inference, and a seeded scenario harness (daily / office / cockpit) with replayable regressions.</p>
+        <div class="hero-actions">
+          <a class="action primary" href="https://github.com/jerrylitech/HKVoiceAgent" target="_blank" rel="noreferrer">
+            <svg class="github-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .7C5.7.7.7 5.7.7 12c0 5 3.3 9.2 7.8 10.7.6.1.8-.3.8-.6v-2.2c-3.2.7-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.6-1.3-1.6-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.6-.3-5.3-1.3-5.3-5.8 0-1.3.5-2.3 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11 11 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.9 1.2 1.9 1.2 3.2 0 4.5-2.7 5.5-5.3 5.8.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6 4.5-1.5 7.8-5.7 7.8-10.7C23.3 5.7 18.3.7 12 .7z"/></svg><span>GitHub</span><span class="github-arrow" aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="design">
+      <div class="section-head">
+        <div>
+          <h2 data-en="System Design" data-zh="系统设计">System Design</h2>
+          <p data-en="A voice agent is a pipeline of three models (speech-to-text, dialogue, text-to-speech) wrapped in a data loop and a latency budget. Latency budgets are defined per scenario family (daily / office / cockpit); a response that exceeds the budget fails the turn. Three design choices apply to every stage that follows." data-zh="语音 Agent 是由三个模型（语音转文本、对话、文本转语音）组成的管线，外层是数据闭环与延迟预算。延迟预算按场景族（日常 / 办公 / 座舱）分别设定；超过预算的回复视为该轮失败。三条设计选择贯穿后续每个阶段。">A voice agent is a pipeline of three models (speech-to-text, dialogue, text-to-speech) wrapped in a data loop and a latency budget. Latency budgets are defined per scenario family (daily / office / cockpit); a response that exceeds the budget fails the turn. Three design choices apply to every stage that follows.</p>
+        </div>
+      </div>
+      <div class="principles">
+        <article>
+          <span>1</span>
+          <h3 data-en="Post-stop wait is a release metric" data-zh="post-stop wait 是发布指标">Post-stop wait is a release metric</h3>
+          <p data-en="Tail latency after the user stops talking shapes perceived responsiveness. Streaming partial commit transcribes and commits the stable prefix while the user is speaking, leaving only the last unstable segment when speech stops. Alerts use p95 because averages hide single 30-second stalls." data-zh="用户说完之后的尾延迟直接影响体感响应。流式部分提交在用户说话时转写并提交稳定前缀，停下时只剩最后一个不稳定片段。告警使用 p95，因为平均数会掩盖单次 30 秒卡顿。">Tail latency after the user stops talking shapes perceived responsiveness. Streaming partial commit transcribes and commits the stable prefix while the user is speaking, leaving only the last unstable segment when speech stops. Alerts use p95 because averages hide single 30-second stalls.</p>
+        </article>
+        <article>
+          <span>2</span>
+          <h3 data-en="Closed data flywheel" data-zh="数据闭环飞轮">Closed data flywheel</h3>
+          <p data-en="Production failures become training data through the flywheel. Online logs are restored into six-segment trajectories, failures are attributed to a step kind, and samples are tiered gold / silver / bronze; bronze samples are quarantined and do not train directly. Five mining signal classes set the mining queue, and canary release gates each ship." data-zh="生产失败经飞轮成为训练数据。在线日志还原成六段轨迹，失败归因到步骤类别，样本分层 gold / silver / bronze，其中 bronze 样品被隔离，不直接参与训练。五类挖掘信号决定挖掘队列，金丝雀发布为每次发版把关。">Production failures become training data through the flywheel. Online logs are restored into six-segment trajectories, failures are attributed to a step kind, and samples are tiered gold / silver / bronze; bronze samples are quarantined and do not train directly. Five mining signal classes set the mining queue, and canary release gates each ship.</p>
+        </article>
+        <article>
+          <span>3</span>
+          <h3 data-en="Local-first privacy" data-zh="本地优先隐私">Local-first privacy</h3>
+          <p data-en="Inference runs on-device with MLX by default; audio stays on device and only text enters the LLM. PII is redacted before data enters the flywheel, secrets use Keychain-style storage, and no analytics are collected. Privacy settings are enabled by default." data-zh="默认使用端侧 MLX 推理；音频留在本机，只有文本进入 LLM。数据进入飞轮前先脱敏 PII，密钥使用 Keychain 式存储，不收集 analytics。所有隐私设置默认开启。">Inference runs on-device with MLX by default; audio stays on device and only text enters the LLM. PII is redacted before data enters the flywheel, secrets use Keychain-style storage, and no analytics are collected. Privacy settings are enabled by default.</p>
+        </article>
+      </div>
+      <div class="codeblock"><svg style="width:100%;height:auto" viewBox="0 0 920 680" role="img" aria-label="Ray cluster: head, gpu workers, cpu workers, sandbox pool, vLLM rollout and telemetry inside the cluster; SGLang-Omni MLX edge on Apple silicon outside the cluster. HTTP fan-out between sandbox pool and vLLM rollout; weight sync from gpu workers to vLLM rollout.">
+        <defs>
+          <marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" fill-opacity=".6"></path></marker>
+        </defs>
+        <g font-family="ui-monospace, 'SFMono-Regular', 'Cascadia Code', Consolas, monospace" fill="currentColor">
+          <text x="30" y="30" font-size="13" fill-opacity=".75">Ray cluster</text>
+          <rect x="20" y="40" width="880" height="520" rx="10" fill="none" stroke="currentColor" stroke-opacity=".28" stroke-dasharray="7 5"></rect>
+          <g stroke="currentColor" stroke-opacity=".45" fill="currentColor" fill-opacity=".06">
+            <rect x="60" y="90" width="330" height="70" rx="8"></rect>
+            <rect x="530" y="90" width="330" height="70" rx="8"></rect>
+            <rect x="60" y="210" width="330" height="70" rx="8"></rect>
+            <rect x="60" y="330" width="330" height="80" rx="8"></rect>
+            <rect x="530" y="330" width="330" height="80" rx="8"></rect>
+            <rect x="295" y="455" width="330" height="80" rx="8"></rect>
+            <rect x="20" y="590" width="880" height="70" rx="8" stroke-dasharray="7 5"></rect>
+          </g>
+          <g font-size="15" fill-opacity=".9" text-anchor="middle">
+            <text x="225" y="122">Ray head</text>
+            <text x="695" y="122">gpu workers</text>
+            <text x="225" y="242">cpu workers</text>
+            <text x="225" y="362">sandbox pool</text>
+            <text x="695" y="362">vLLM rollout (TP2)</text>
+            <text x="460" y="487">telemetry</text>
+            <text x="460" y="622">edge</text>
+          </g>
+          <g font-size="12" fill-opacity=".65" text-anchor="middle">
+            <text x="225" y="144">GCS + dashboard + job driver</text>
+            <text x="695" y="144">verl actor / ref / rollout</text>
+            <text x="225" y="264">Ray Data audio funnel</text>
+            <text x="225" y="384">N x tool-sandbox replicas</text>
+            <text x="695" y="384">serving: vLLM / faster-whisper</text>
+            <text x="460" y="509">OTel -&gt; Prometheus / Grafana</text>
+            <text x="460" y="527">pushgateway (train)</text>
+            <text x="460" y="644">SGLang-Omni MLX on Apple silicon (outside the cluster)</text>
+          </g>
+          <g stroke="currentColor" stroke-opacity=".6" stroke-width="1.6" fill="none">
+            <line x1="695" y1="160" x2="695" y2="326" marker-end="url(#arw)"></line>
+            <line x1="394" y1="370" x2="526" y2="370" marker-start="url(#arw)" marker-end="url(#arw)"></line>
+          </g>
+          <g font-size="12" fill-opacity=".75">
+            <text x="712" y="248">weight sync (verl native)</text>
+            <text x="460" y="358" text-anchor="middle">HTTP fan-out</text>
+          </g>
+        </g>
+      </svg></div>
+      <p class="stage-body"><span data-en="This repository includes the implemented audio funnel, three-prevention QC, closed flywheel and seeded scenario simulator, covered by CPU tests. What runs on a CPU without network or audio: lint, type checks, unit tests and CLI stages (make funnel / qc / flywheel / sim). Model training, serving and corpus-scale audio runs start at the production kickoff, when Ray, verl, vLLM and SGLang-Omni are installed." data-zh="本仓库包含已实现的音频漏斗、三防 QC、闭环飞轮与带种子场景模拟器，均有 CPU 测试覆盖。在 CPU 上无需网络或音频即可运行：lint、类型检查、单元测试与 CLI 阶段（make funnel / qc / flywheel / sim）。模型训练、服务与语料级音频运行在生产启动时执行，届时安装 Ray、verl、vLLM 与 SGLang-Omni。">This repository includes the implemented audio funnel, three-prevention QC, closed flywheel and seeded scenario simulator, covered by CPU tests. What runs on a CPU without network or audio: lint, type checks, unit tests and CLI stages (make funnel / qc / flywheel / sim). Model training, serving and corpus-scale audio runs start at the production kickoff, when Ray, verl, vLLM and SGLang-Omni are installed.</span><a class="cite" href="https://arxiv.org/abs/2409.19256" target="_blank" rel="noreferrer" data-en="(verl / HybridFlow, arXiv:2409.19256) " data-zh="（verl / HybridFlow，arXiv:2409.19256）">(verl / HybridFlow, arXiv:2409.19256) </a><span data-en="" data-zh=""></span></p>
+      <div class="codeblock"><button class="copy" type="button">copy</button><pre><code>git clone https://github.com/jerrylitech/HKVoiceAgent.git &amp;&amp; cd HKVoiceAgent
+python3 -m venv .venv &amp;&amp; source .venv/bin/activate
+pip install -e ".[dev]"
+make qa   # ruff check + ruff format --check + pytest; CPU only, no network</code></pre></div>
+    </section>
+
+    <section class="section" id="implementation">
+      <div class="section-head">
+        <div>
+          <h2 data-en="System Implementation" data-zh="系统实现">System Implementation</h2>
+          <p data-en="Eight stages, safety before ops. Each stage gives five parts: challenges and pain points, key design judgments, human / AI split, outcomes and acceptance criteria, and docs and code. A release requires the red/blue playbook to pass, followed by canary and rollback gates." data-zh="八个阶段，安全在运维之前。每个阶段说明五部分：项目难点与麻烦点、关键设计判断、人与 AI 分工、期望结果与验收条件、相关文档与代码。发布要求红蓝 playbook 通过，随后经过金丝雀与回滚门。">Eight stages, safety before ops. Each stage gives five parts: challenges and pain points, key design judgments, human / AI split, outcomes and acceptance criteria, and docs and code. A release requires the red/blue playbook to pass, followed by canary and rollback gates.</p>
+        </div>
+      </div>
+
+      <article class="stage-section" id="data">
+        <div class="stage-index">1 / DATA</div>
+        <h3 data-en="Audio funnel + closed flywheel" data-zh="音频漏斗 + 闭环飞轮">Audio funnel + closed flywheel</h3>
+        <p class="stage-lead" data-en="Audio quality caps speech-model quality: wrong sample rates, silence padding, mislabeled language, overlapping speakers and license traps all teach the wrong thing. This stage cleans open corpora into training-ready audio, then keeps cleaning, because production logs re-enter the loop as corpus." data-zh="音频质量决定语音模型的上限：错误采样率、静音填充、标错的语言、重叠说话人、license 陷阱，都会教错东西。这一阶段把开放语料洗成可训练音频，然后持续洗下去，因为生产日志会重新进入闭环成为语料。">Audio quality caps speech-model quality: wrong sample rates, silence padding, mislabeled language, overlapping speakers and license traps all teach the wrong thing. This stage cleans open corpora into training-ready audio, then keeps cleaning, because production logs re-enter the loop as corpus.</p>
+        <p class="stage-body" data-en="The funnel runs decode → 16 kHz mono → silero VAD → segment → forced alignment → langID → dedup → SNR filter → versioned release, with a license audit per source. Each gate exists for a concrete failure: VAD removes silence that wastes compute and confuses endpoints; forced alignment proves the transcript actually matches the audio; speaker-independent splits stop the model memorizing voices instead of words; SNR filtering keeps noise from becoming a learned accent. Sizing (estimate, unmeasured): a 10k-hour pass at 20× realtime per CPU worker with 64 workers is about 8 wall hours." data-zh="漏斗依次执行解码 → 16 kHz 单声道 → silero VAD → 切分 → 强制对齐 → langID → 去重 → SNR 过滤 → 版本化发布，逐源做 license 审计。每道门对应一个具体失败：VAD 去掉浪费算力、混淆端点的静音；强制对齐证明转写真的匹配音频；说话人独立划分防止模型记住嗓音而不是词；SNR 过滤不让噪声变成学出来的口音。测算（估计，未实测）：1 万小时按单 CPU worker 20× 实时、64 worker 约 8 小时墙钟。">The funnel runs decode → 16 kHz mono → silero VAD → segment → forced alignment → langID → dedup → SNR filter → versioned release, with a license audit per source. Each gate exists for a concrete failure: VAD removes silence that wastes compute and confuses endpoints; forced alignment proves the transcript actually matches the audio; speaker-independent splits stop the model memorizing voices instead of words; SNR filtering keeps noise from becoming a learned accent. Sizing (estimate, unmeasured): a 10k-hour pass at 20× realtime per CPU worker with 64 workers is about 8 wall hours.</p>
+        <p class="stage-body" data-en="The flywheel closes the loop: online logs (PII desensitized first) → trajectory restore into the six-segment schema → failure attribution to one of five step kinds → quality tiering (gold: engineer-reviewed, trains and calibrates rewards; silver: auto-attributed with consistent signals, trains at lower weight; bronze: ambiguous, quarantined, never trains directly) → training → gated eval → canary release → back to logs. Five mining signal classes prioritize the work: failed tasks, complex tasks that succeeded, low-confidence successes, explicit user corrections, and implicit negative feedback (repeats, rephrases, aborts). Synthesized or augmented audio additionally passes three preventions: anti-distortion (the transcript must stay within similarity bounds), anti-distribution-shift, and anti-answer-contamination against eval sets." data-zh="飞轮闭合回路：在线日志（先脱敏 PII）→ 按六段 schema 还原轨迹 → 失败归因到五类步骤之一 → 质量分层（gold：工程师审核，可训练并校准奖励；silver：信号一致的自动归因，降权训练；bronze：有歧义，隔离，绝不直接训练）→ 训练 → 门控评测 → 金丝雀发布 → 回到日志。五类挖掘信号排优先级：失败任务、成功的复杂任务、低置信度成功、显式用户纠正、隐式负反馈（重复、改述、中止）。合成/增强音频额外过三防：防失真（转写必须落在相似度界内）、防分布漂移、防对评测集的答案污染。">The flywheel closes the loop: online logs (PII desensitized first) → trajectory restore into the six-segment schema → failure attribution to one of five step kinds → quality tiering (gold: engineer-reviewed, trains and calibrates rewards; silver: auto-attributed with consistent signals, trains at lower weight; bronze: ambiguous, quarantined, never trains directly) → training → gated eval → canary release → back to logs. Five mining signal classes prioritize the work: failed tasks, complex tasks that succeeded, low-confidence successes, explicit user corrections, and implicit negative feedback (repeats, rephrases, aborts). Synthesized or augmented audio additionally passes three preventions: anti-distortion (the transcript must stay within similarity bounds), anti-distribution-shift, and anti-answer-contamination against eval sets.</p>
+          <p class="stage-body"><span data-en="Two contracts, both versioned: the release manifest for audio, and the six-segment trajectory shared by online logs and the harness, so failure attribution and credit assignment read one schema:" data-zh="两份契约，都版本化：音频的发布 manifest，以及在线日志与 harness 共用的六段轨迹，失败归因与信用分配读同一份 schema：">Two contracts, both versioned: the release manifest for audio, and the six-segment trajectory shared by online logs and the harness, so failure attribution and credit assignment read one schema:</span></p>
+          <div class="codeblock"><button class="copy" type="button">copy</button><pre><code data-en="# release manifest - one row per utterance (docs/data-spec.md)
+{ &quot;id&quot;: &quot;...&quot;, &quot;source&quot;: &quot;...&quot;, &quot;audio_path&quot;: &quot;...&quot;, &quot;duration_s&quot;: 4.2,
+  &quot;sample_rate&quot;: 16000, &quot;lang&quot;: &quot;zh&quot;, &quot;transcript&quot;: &quot;...&quot;,
+  &quot;alignment&quot;: [ { &quot;word&quot;: &quot;...&quot;, &quot;start&quot;: 0.12, &quot;end&quot;: 0.35 } ],
+  &quot;snr_db&quot;: 18.5, &quot;zone&quot;: &quot;driver&quot;, &quot;noise_profile&quot;: &quot;highway&quot;,
+  &quot;license_ref&quot;: &quot;sources.yaml#wenetspeech&quot;, &quot;release_version&quot;: &quot;v1&quot; }
+
+# trajectory - six segments, one contract for online logs and the harness
+# (hkvoiceagent/harness/trajectory_schema.py; the flywheel restores logs into this same shape)
+{ &quot;task&quot;:        { &quot;task_id&quot;, &quot;instruction&quot;, &quot;language&quot;, &quot;expected_slots&quot; },
+  &quot;context&quot;:     { &quot;session_id&quot;, &quot;zone&quot;, &quot;noise_profile&quot;, &quot;snr_db&quot;, &quot;history&quot; },
+  &quot;actions&quot;:     [ { &quot;step&quot;, &quot;kind&quot;, &quot;transcript&quot;, &quot;tool_name&quot;, &quot;arguments&quot; } ],
+  &quot;feedback&quot;:    [ { &quot;step&quot;, &quot;tool_name&quot;, &quot;ok&quot;, &quot;result&quot;, &quot;latency_ms&quot; } ],
+  &quot;corrections&quot;: [ { &quot;step&quot;, &quot;source&quot;, &quot;before&quot;, &quot;after&quot;, &quot;note&quot; } ],
+  &quot;outcome&quot;:     { &quot;success&quot;, &quot;tasks_completed&quot;, &quot;barge_in_recovered&quot;,
+                   &quot;post_stop_wait_s&quot;, &quot;notes&quot; } }
+# kind: planning | tool_selection | parameter_generation | execution_judgment | error_recovery
+# corrections.source: user | engineer" data-zh="# 发布 manifest——每条语音一行（docs/data-spec.zh.md）
+{ &quot;id&quot;: &quot;...&quot;, &quot;source&quot;: &quot;...&quot;, &quot;audio_path&quot;: &quot;...&quot;, &quot;duration_s&quot;: 4.2,
+  &quot;sample_rate&quot;: 16000, &quot;lang&quot;: &quot;zh&quot;, &quot;transcript&quot;: &quot;...&quot;,
+  &quot;alignment&quot;: [ { &quot;word&quot;: &quot;...&quot;, &quot;start&quot;: 0.12, &quot;end&quot;: 0.35 } ],
+  &quot;snr_db&quot;: 18.5, &quot;zone&quot;: &quot;driver&quot;, &quot;noise_profile&quot;: &quot;highway&quot;,
+  &quot;license_ref&quot;: &quot;sources.yaml#wenetspeech&quot;, &quot;release_version&quot;: &quot;v1&quot; }
+
+# 轨迹——六段，在线日志与 harness 共用一份契约
+# （hkvoiceagent/harness/trajectory_schema.py；飞轮把日志还原成同一形状）
+{ &quot;task&quot;:        { &quot;task_id&quot;, &quot;instruction&quot;, &quot;language&quot;, &quot;expected_slots&quot; },
+  &quot;context&quot;:     { &quot;session_id&quot;, &quot;zone&quot;, &quot;noise_profile&quot;, &quot;snr_db&quot;, &quot;history&quot; },
+  &quot;actions&quot;:     [ { &quot;step&quot;, &quot;kind&quot;, &quot;transcript&quot;, &quot;tool_name&quot;, &quot;arguments&quot; } ],
+  &quot;feedback&quot;:    [ { &quot;step&quot;, &quot;tool_name&quot;, &quot;ok&quot;, &quot;result&quot;, &quot;latency_ms&quot; } ],
+  &quot;corrections&quot;: [ { &quot;step&quot;, &quot;source&quot;, &quot;before&quot;, &quot;after&quot;, &quot;note&quot; } ],
+  &quot;outcome&quot;:     { &quot;success&quot;, &quot;tasks_completed&quot;, &quot;barge_in_recovered&quot;,
+                   &quot;post_stop_wait_s&quot;, &quot;notes&quot; } }
+# kind：planning | tool_selection | parameter_generation | execution_judgment | error_recovery
+# corrections.source：user | engineer"># release manifest - one row per utterance (docs/data-spec.md)
+{ "id": "...", "source": "...", "audio_path": "...", "duration_s": 4.2,
+  "sample_rate": 16000, "lang": "zh", "transcript": "...",
+  "alignment": [ { "word": "...", "start": 0.12, "end": 0.35 } ],
+  "snr_db": 18.5, "zone": "driver", "noise_profile": "highway",
+  "license_ref": "sources.yaml#wenetspeech", "release_version": "v1" }
+
+# trajectory - six segments, one contract for online logs and the harness
+# (hkvoiceagent/harness/trajectory_schema.py; the flywheel restores logs into this same shape)
+{ "task":        { "task_id", "instruction", "language", "expected_slots" },
+  "context":     { "session_id", "zone", "noise_profile", "snr_db", "history" },
+  "actions":     [ { "step", "kind", "transcript", "tool_name", "arguments" } ],
+  "feedback":    [ { "step", "tool_name", "ok", "result", "latency_ms" } ],
+  "corrections": [ { "step", "source", "before", "after", "note" } ],
+  "outcome":     { "success", "tasks_completed", "barge_in_recovered",
+                   "post_stop_wait_s", "notes" } }
+# kind: planning | tool_selection | parameter_generation | execution_judgment | error_recovery
+# corrections.source: user | engineer</code></pre></div>
+        <div class="roles">
+          <article><span data-en="CHALLENGES & PAIN POINTS" data-zh="项目难点与麻烦点">CHALLENGES & PAIN POINTS</span><p data-en="Public Cantonese speech is hours-scale and almost no corpus mixes yue / zh / en inside one turn, so the core phenomenon must be constructed; the useful corpora are license-gated (ELRA / LDC / mixed CC terms) and raw audio cannot be redistributed; langID models fold Cantonese into zh, and a cut at the wrong code-switch boundary corrupts word timestamps and language labels; without per-stage kept / dropped / hours counters, funnel attrition hides and published numbers cannot be recomputed." data-zh="公开粤语语音只有小时级，几乎没有语料在单个话轮内混说 yue / zh / en，核心现象必须构造；有用的语料都是 license 门控的（ELRA / LDC / 混合 CC 条款），原始音频不能再分发；langID 模型把粤语并进 zh，切错语码转换边界会同时毁掉词时间戳与语言标签；漏斗没有逐级 kept / dropped / hours 计数，损耗就会藏起来，已发布的数字也无法复算。">Public Cantonese speech is hours-scale and almost no corpus mixes yue / zh / en inside one turn, so the core phenomenon must be constructed; the useful corpora are license-gated (ELRA / LDC / mixed CC terms) and raw audio cannot be redistributed; langID models fold Cantonese into zh, and a cut at the wrong code-switch boundary corrupts word timestamps and language labels; without per-stage kept / dropped / hours counters, funnel attrition hides and published numbers cannot be recomputed.</p></article>
+          <article><span data-en="KEY DESIGN JUDGMENTS" data-zh="关键设计判断">KEY DESIGN JUDGMENTS</span><p data-en="PII desensitization before anything else; speaker-independent splits; bronze never trains directly; the same QC gates run in CI and inside the Ray funnel, so a rule cannot drift between them." data-zh="先脱敏 PII 再做任何事；说话人独立划分；bronze 绝不直接训练；同一套 QC 门在 CI 与 Ray 漏斗里都跑，规则不会两处漂移。">PII desensitization before anything else; speaker-independent splits; bronze never trains directly; the same QC gates run in CI and inside the Ray funnel, so a rule cannot drift between them.</p></article>
+          <article><span data-en="HUMAN / AI SPLIT" data-zh="人与AI分工">HUMAN / AI SPLIT</span><p data-en="Human: per-source license audit, funnel thresholds, gold-tier review, and accepting mined clusters into training pools; bronze stays a human queue and never trains. AI: ASR models pre-annotate transcripts for review; synthesis augments rare conditions (noise, accents, barge-in), and every synthesized clip passes the same deterministic three-prevention gates." data-zh="人：逐源 license 审计、漏斗阈值、gold 层审核、把挖掘聚类接受进训练池；bronze 是人工队列，绝不进训练。AI：ASR 模型预标注转写供审核；合成补齐稀有条件（噪声、口音、barge-in），每条合成音频过同样的确定性三防门。">Human: per-source license audit, funnel thresholds, gold-tier review, and accepting mined clusters into training pools; bronze stays a human queue and never trains. AI: ASR models pre-annotate transcripts for review; synthesis augments rare conditions (noise, accents, barge-in), and every synthesized clip passes the same deterministic three-prevention gates.</p></article>
+          <article><span data-en="OUTCOMES & ACCEPTANCE CRITERIA" data-zh="期望结果与验收条件">OUTCOMES & ACCEPTANCE CRITERIA</span><p data-en="Versioned, license-audited SFT/RL corpora; every production failure is attributed and tiered, then trained on or quarantined, never silently dropped." data-zh="版本化、经 license 审计的 SFT/RL 语料；每个生产失败都被归因、分层，然后训练或隔离，绝不悄悄丢弃。">Versioned, license-audited SFT/RL corpora; every production failure is attributed and tiered, then trained on or quarantined, never silently dropped.</p></article>
+        </div>
+        <div class="repo">
+          <div class="repo-label" data-en="DOCS & CODE" data-zh="相关文档与代码">DOCS & CODE</div>
+          <div class="repo-links">
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/hkvoiceagent/data/online_log_feedback_loop.py" target="_blank" rel="noreferrer">hkvoiceagent/data/online_log_feedback_loop.py</a>
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/hkvoiceagent/data/synthetic_audio_quality_checks.py" target="_blank" rel="noreferrer">hkvoiceagent/data/synthetic_audio_quality_checks.py</a>
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/hkvoiceagent/harness/trajectory_schema.py" target="_blank" rel="noreferrer">hkvoiceagent/harness/trajectory_schema.py</a>
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/hkvoiceagent/data/sources.yaml" target="_blank" rel="noreferrer">hkvoiceagent/data/sources.yaml</a>
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/tests/test_synthetic_audio_quality_checks.py" target="_blank" rel="noreferrer">tests/test_synthetic_audio_quality_checks.py</a>
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/docs/data-spec.md" target="_blank" rel="noreferrer" data-en="docs/data-spec.md" data-zh="docs/data-spec.zh.md" data-en-href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/docs/data-spec.md" data-zh-href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/docs/data-spec.zh.md">docs/data-spec.md</a>
+          </div>
+          <div class="codeblock"><button class="copy" type="button">copy</button><pre><code>make plan   # python3 -m hkvoiceagent.data.online_log_feedback_loop --dry-run</code></pre></div>
+          <p class="check" data-en="Check: the printed loop ends back at online_logs, all five signal classes appear, and the three quality tiers are stated. make flywheel then processes real log rows into tiered pools." data-zh="检查：打印的闭环回到 online_logs，五类信号全部出现，三个质量层写明。make flywheel 随后把真实日志行处理成分层训练池。">Check: the printed loop ends back at online_logs, all five signal classes appear, and the three quality tiers are stated. make flywheel then processes real log rows into tiered pools.</p>
+        </div>
+      </article>
+
+      <article class="stage-section" id="model">
+        <div class="stage-index">2 / MODEL</div>
+        <h3 data-en="Three model families, open weights" data-zh="三类模型，开放权重">Three model families, open weights</h3>
+        <p class="stage-lead" data-en="A voice agent is three models with three different jobs, and one model cannot be best at all of them. The design question is which open-weights model carries each family, at which size tier, and what teaches it, because every choice is a latency / quality / license trade." data-zh="语音 Agent 是三个各司其职的模型，没有一个模型能三者皆最优。设计问题是：每一类用哪个开放权重模型、哪个尺寸档、谁来教它，因为每个选择都是延迟 / 质量 / license 的权衡。">A voice agent is three models with three different jobs, and one model cannot be best at all of them. The design question is which open-weights model carries each family, at which size tier, and what teaches it, because every choice is a latency / quality / license trade.</p>
+        <p class="stage-body"><span data-en="ASR is tiered: Qwen3-ASR 1.7B for quality, 0.6B and SenseVoice Small for the edge, MOSS-Transcribe-Diarize when speakers must be separated, Whisper-large-v3 as the distillation teacher and audit reference. TTS is CosyVoice2, trained only on licensed, audited speaker pools. Dialogue starts as a cascade (ASR → LLM → TTS) and moves to speech-to-speech on Qwen2.5-Omni / MiMo-Audio only after it outperforms the cascade at the gate. Speculative drafts (DFlash / Distil-Whisper) accelerate ASR without changing its outputs." data-zh="ASR 分层：Qwen3-ASR 1.7B 保质量，0.6B 与 SenseVoice Small 上端侧，需要分离说话人时用 MOSS-Transcribe-Diarize，Whisper-large-v3 作蒸馏教师与审计参照。TTS 用 CosyVoice2，只在已授权、经审计的说话人池上训练。对话从级联（ASR → LLM → TTS）起步，只有在门控评测中优于级联后才切换到 Qwen2.5-Omni / MiMo-Audio 的语音到语音。投机草稿（DFlash / Distil-Whisper）加速 ASR 而不改变其输出。">ASR is tiered: Qwen3-ASR 1.7B for quality, 0.6B and SenseVoice Small for the edge, MOSS-Transcribe-Diarize when speakers must be separated, Whisper-large-v3 as the distillation teacher and audit reference. TTS is CosyVoice2, trained only on licensed, audited speaker pools. Dialogue starts as a cascade (ASR → LLM → TTS) and moves to speech-to-speech on Qwen2.5-Omni / MiMo-Audio only after it outperforms the cascade at the gate. Speculative drafts (DFlash / Distil-Whisper) accelerate ASR without changing its outputs.</span><a class="cite" href="https://arxiv.org/abs/2311.00430" target="_blank" rel="noreferrer" data-en="(Distil-Whisper, arXiv:2311.00430) " data-zh="（Distil-Whisper，arXiv:2311.00430）">(Distil-Whisper, arXiv:2311.00430) </a><span data-en="" data-zh=""></span></p>
+        <div class="roles">
+          <article><span data-en="CHALLENGES & PAIN POINTS" data-zh="项目难点与麻烦点">CHALLENGES & PAIN POINTS</span><p data-en="Many public ASR / TTS models treat yue as optional or absent, so every base claim must be checked at tokenizer and model-card level; the product wants on-device privacy and a memory budget while accuracy wants 1.7B-class weights, and router thresholds set by feel are wrong by usage; Whisper-large-v3 is uneven on Cantonese and accents, and distillation must not inherit its weak slice; zero-shot voice cloning is a consent-infrastructure problem, and code-switch TTS must switch prosody at language boundaries." data-zh="很多公开 ASR / TTS 把 yue 当可选或缺失，每个基座声明都要查到 tokenizer 与 model card；产品要端侧隐私与内存预算，精度要 1.7B 级权重，凭感觉设的路由阈值会被用量打脸；Whisper-large-v3 在粤语与口音上不稳，蒸馏不能继承它的弱切片；零样本声音克隆是授权基础设施问题，code-switch TTS 必须在语言边界换韵律。">Many public ASR / TTS models treat yue as optional or absent, so every base claim must be checked at tokenizer and model-card level; the product wants on-device privacy and a memory budget while accuracy wants 1.7B-class weights, and router thresholds set by feel are wrong by usage; Whisper-large-v3 is uneven on Cantonese and accents, and distillation must not inherit its weak slice; zero-shot voice cloning is a consent-infrastructure problem, and code-switch TTS must switch prosody at language boundaries.</p></article>
+          <article><span data-en="KEY DESIGN JUDGMENTS" data-zh="关键设计判断">KEY DESIGN JUDGMENTS</span><p data-en="Cascade first; S2S is a gated promotion. Debuggability outranks elegance. Tiers follow the latency budget. A teacher is used only where its KL gap is meaningful; MOS predictors never become RL rewards (see Training)." data-zh="级联先行；S2S 是门控晋升。可调试性优先于优雅。分层按延迟预算。教师只在 KL 差距显著处使用；MOS 预测器绝不做 RL 奖励（见训练）。">Cascade first; S2S is a gated promotion. Debuggability outranks elegance. Tiers follow the latency budget. A teacher is used only where its KL gap is meaningful; MOS predictors never become RL rewards (see Training).</p></article>
+          <article><span data-en="HUMAN / AI SPLIT" data-zh="人与AI分工">HUMAN / AI SPLIT</span><p data-en="Human: the tier roster and license audit per model and speaker pool, and the promotion decision from cascade to S2S, which requires beating the cascade on the gated eval. AI: Whisper-large-v3 acts as an online-distillation teacher for ASR (after a KL-gap audit); draft models propose tokens the target model verifies." data-zh="人：分层名单与逐模型、逐说话人池的 license 审计，以及级联到 S2S 的晋升决策，必须在门控评测上优于级联。AI：Whisper-large-v3 作 ASR 的在线蒸馏教师（先跑 KL 差距审计）；草稿模型提议 token，由目标模型验证。">Human: the tier roster and license audit per model and speaker pool, and the promotion decision from cascade to S2S, which requires beating the cascade on the gated eval. AI: Whisper-large-v3 acts as an online-distillation teacher for ASR (after a KL-gap audit); draft models propose tokens the target model verifies.</p></article>
+          <article><span data-en="OUTCOMES & ACCEPTANCE CRITERIA" data-zh="期望结果与验收条件">OUTCOMES & ACCEPTANCE CRITERIA</span><p data-en="A recorded roster: each family, its tiers, its teacher, its license; plus a cascade baseline that any end-to-end candidate must beat." data-zh="一份记录在案的名单：每一类的分层、教师与 license；以及任何端到端候选必须优于的级联基线。">A recorded roster: each family, its tiers, its teacher, its license; plus a cascade baseline that any end-to-end candidate must beat.</p></article>
+        </div>
+        <div class="repo">
+          <div class="repo-label" data-en="DOCS & CODE" data-zh="相关文档与代码">DOCS & CODE</div>
+          <div class="repo-links">
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/docs/model-selection.md" target="_blank" rel="noreferrer" data-en="docs/model-selection.md" data-zh="docs/model-selection.zh.md" data-en-href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/docs/model-selection.md" data-zh-href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/docs/model-selection.zh.md">docs/model-selection.md</a>
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/docs/training-objectives.md" target="_blank" rel="noreferrer" data-en="docs/training-objectives.md" data-zh="docs/training-objectives.zh.md" data-en-href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/docs/training-objectives.md" data-zh-href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/docs/training-objectives.zh.md">docs/training-objectives.md</a>
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/hkvoiceagent/train/configs/sft_asr.yaml" target="_blank" rel="noreferrer">hkvoiceagent/train/configs/sft_asr.yaml</a>
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/hkvoiceagent/train/configs/dpo_tts.yaml" target="_blank" rel="noreferrer">hkvoiceagent/train/configs/dpo_tts.yaml</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="stage-section" id="training">
+        <div class="stage-index">3 / TRAINING</div>
+        <h3 data-en="Gated rewards, process credit" data-zh="门控奖励，过程信用">Gated rewards, process credit</h3>
+        <p class="stage-lead" data-en="Each family learns differently, and a single reward formula would be wrong for all three. The shared principle: a hard outer gate that zeroes out classic cheats, and continuous partial credit inside the gate, because in group-relative RL, a group where every sample scores identically produces zero advantage and zero gradient." data-zh="每一类的学习方式不同，一个奖励公式套三者必错。共同原则：外层硬门把经典作弊清零，门内连续部分分，因为在组相对 RL 里，全组同分的组 advantage 为零、梯度为零。">Each family learns differently, and a single reward formula would be wrong for all three. The shared principle: a hard outer gate that zeroes out classic cheats, and continuous partial credit inside the gate, because in group-relative RL, a group where every sample scores identically produces zero advantage and zero gradient.</p>
+        <p class="stage-body"><span data-en="ASR: SFT on the released mixture, then rejection sampling (keep best-of-n transcripts only if CER against the forced-alignment reference is below 0.10 and the langID gate passes), then GRPO with R = gate(langID) · (1 − CER). " data-zh="ASR：在发布混合上 SFT，然后拒绝采样（best-of-n 转写仅当相对强制对齐参考的 CER 低于 0.10 且 langID 门通过才保留），再 GRPO，R = gate(langID) · (1 − CER)。">ASR: SFT on the released mixture, then rejection sampling (keep best-of-n transcripts only if CER against the forced-alignment reference is below 0.10 and the langID gate passes), then GRPO with R = gate(langID) · (1 − CER). </span><a class="cite" href="https://arxiv.org/abs/2402.03300" target="_blank" rel="noreferrer" data-en="(GRPO / DeepSeekMath, arXiv:2402.03300) " data-zh="（GRPO / DeepSeekMath，arXiv:2402.03300）">(GRPO / DeepSeekMath, arXiv:2402.03300) </a><span data-en="The language gate assigns zero reward to fluent transcription in the wrong language, while continuous CER keeps two imperfect transcripts rankable. Stage gates (decode → align → langID) run before scoring, so a malformed audio path receives no reward. An OPD option uses Whisper-large-v3 as teacher and is skipped when the KL-gap audit is near zero." data-zh="语言门对「用错误语言流利转写」给零奖励，连续 CER 让两条不完美转写仍可排序。阶段门（decode → align → langID）在打分前运行，畸形音频路径不获得奖励。OPD 选项使用 Whisper-large-v3 作教师，KL 差距审计接近零时跳过。">The language gate assigns zero reward to fluent transcription in the wrong language, while continuous CER keeps two imperfect transcripts rankable. Stage gates (decode → align → langID) run before scoring, so a malformed audio path receives no reward. An OPD option uses Whisper-large-v3 as teacher and is skipped when the KL-gap audit is near zero.</span><a class="cite" href="https://arxiv.org/abs/2601.02780" target="_blank" rel="noreferrer" data-en="(MOPD, MiMo-V2-Flash, arXiv:2601.02780) " data-zh="（MOPD，MiMo-V2-Flash，arXiv:2601.02780）">(MOPD, MiMo-V2-Flash, arXiv:2601.02780) </a><span data-en="" data-zh=""></span></p>
+        <p class="stage-body"><span data-en="TTS: SFT, then DPO on frozen preference pairs labeled offline by UTMOS / NISQA with a minimum score margin and 5% human spot-checks. " data-zh="TTS：SFT，然后在冻结偏好对上 DPO，偏好由 UTMOS / NISQA 离线标注，设最小分差并做 5% 人工抽检。">TTS: SFT, then DPO on frozen preference pairs labeled offline by UTMOS / NISQA with a minimum score margin and 5% human spot-checks. </span><a class="cite" href="https://arxiv.org/abs/2305.18290" target="_blank" rel="noreferrer" data-en="(DPO, arXiv:2305.18290) " data-zh="（DPO，arXiv:2305.18290）">(DPO, arXiv:2305.18290) </a><span data-en="MOS predictors are proxy models with exploitable blind spots, so they label preference pairs and are not used as rollout rewards. " data-zh="MOS 预测器是带可利用盲区的代理模型，因此只用于标注偏好对，不作为 rollout 奖励。">MOS predictors are proxy models with exploitable blind spots, so they label preference pairs and are not used as rollout rewards. </span><a class="cite" href="https://arxiv.org/abs/1606.06565" target="_blank" rel="noreferrer" data-en="(Concrete Problems in AI Safety, arXiv:1606.06565) " data-zh="（Concrete Problems in AI Safety，arXiv:1606.06565）">(Concrete Problems in AI Safety, arXiv:1606.06565) </a><span data-en="Agent: SFT on gold restored trajectories, then GRPO with R = 0.5·R_trajectory + 0.5·R_process + min(bonus, 0.1)·barge_in_recovered, where R_process = 0.1·(planning + tool_selection + parameter_generation + execution_judgment + error_recovery), each step scored against sandbox verdicts and the restored reference. " data-zh="Agent：在 gold 还原轨迹上 SFT，再 GRPO，R = 0.5·R_trajectory + 0.5·R_process + min(bonus, 0.1)·barge_in_recovered，其中 R_process = 0.1·(planning + tool_selection + parameter_generation + execution_judgment + error_recovery)，每步对照沙盒判定与还原参考评分。">Agent: SFT on gold restored trajectories, then GRPO with R = 0.5·R_trajectory + 0.5·R_process + min(bonus, 0.1)·barge_in_recovered, where R_process = 0.1·(planning + tool_selection + parameter_generation + execution_judgment + error_recovery), each step scored against sandbox verdicts and the restored reference. </span><a class="cite" href="https://arxiv.org/abs/2610.11959" target="_blank" rel="noreferrer" data-en="(MiMo-V2.6, arXiv:2610.11959) " data-zh="（MiMo-V2.6，arXiv:2610.11959）">(MiMo-V2.6, arXiv:2610.11959) </a><span data-en="Task failure caps R below any success: process credit does not compensate for task failure, and a barge-in bonus does not cover a failed task. An agent GRPO step is 64 prompts × G=8 = 512 episodes, usually sandbox-bound (estimate)." data-zh="任务失败把 R 封顶在任何成功之下：过程分不能补偿任务失败，barge-in 加分也不能覆盖任务失败。agent GRPO 单步 = 64 prompt × G=8 = 512 episode，通常受限于沙盒（估计）。">Task failure caps R below any success: process credit does not compensate for task failure, and a barge-in bonus does not cover a failed task. An agent GRPO step is 64 prompts × G=8 = 512 episodes, usually sandbox-bound (estimate).</span></p>
+        <div class="roles">
+          <article><span data-en="CHALLENGES & PAIN POINTS" data-zh="项目难点与麻烦点">CHALLENGES & PAIN POINTS</span><p data-en="Reward hacking is the default failure of voice-agent RL: one-language answers farm language-consistency terms, agents claim task complete, and loudness games fool MOS-style labelers; outcome-only reward spreads credit too thin across six-segment trajectories and never says which segment failed; SFT wants gold demonstrations while RL wants failure-diverse hard cases, and a pool that satisfies one starves the other; the trilingual reward must read the decision log, and vacuous cases must not inflate scores." data-zh="奖励作弊是语音 Agent RL 的默认失败：只用一种语言回答能刷语言一致性分、谎报任务完成、响度游戏能骗过 MOS 式标注器；只给结果奖励会把信用摊薄到六段轨迹上，说不出哪一段失败；SFT 要 gold 示范、RL 要失败多样的硬例，满足一类的池子会饿死另一类；三语奖励必须读决策日志，空转情形不得抬分。">Reward hacking is the default failure of voice-agent RL: one-language answers farm language-consistency terms, agents claim task complete, and loudness games fool MOS-style labelers; outcome-only reward spreads credit too thin across six-segment trajectories and never says which segment failed; SFT wants gold demonstrations while RL wants failure-diverse hard cases, and a pool that satisfies one starves the other; the trilingual reward must read the decision log, and vacuous cases must not inflate scores.</p></article>
+          <article><span data-en="KEY DESIGN JUDGMENTS" data-zh="关键设计判断">KEY DESIGN JUDGMENTS</span><p data-en="Hard gate outside, continuous credit inside. Zero-variance groups are the failure mode this design exists to avoid. No online TTS reward at all. Process credit capped below task success. Synchronous rollout first; async topology is a candidate once steps stall." data-zh="外硬门、内连续分。零方差组正是本设计要避开的失败模式。TTS 完全不做在线奖励。过程分封顶在任务成功之下。先同步 rollout；单步停滞后异步拓扑才成为候选。">Hard gate outside, continuous credit inside. Zero-variance groups are the failure mode this design exists to avoid. No online TTS reward at all. Process credit capped below task success. Synchronous rollout first; async topology is a candidate once steps stall.</p></article>
+          <article><span data-en="HUMAN / AI SPLIT" data-zh="人与AI分工">HUMAN / AI SPLIT</span><p data-en="Human: reward weights and gates, and calibration on a validation set before production; 0.5/0.5, per-step 0.1 and the CER threshold are contract defaults pending measurement, and the reward must rank task success and transcript quality monotonically. AI: the student generates rollouts; MOS predictors label frozen TTS pairs offline; the Whisper teacher scores ASR tokens in the OPD option; deterministic gates and sandbox verdicts decide every online reward." data-zh="人：reward 权重与门，以及生产前在校验集上的校准；0.5/0.5、每步 0.1、CER 阈值是契约默认值，尚待实测，奖励必须对任务成功与转写质量单调排序。AI：学生生成 rollout；MOS 预测器离线标注冻结 TTS 配对；OPD 选项里 Whisper 教师给 ASR token 打分；每个在线奖励由确定性门与沙盒判定裁决。">Human: reward weights and gates, and calibration on a validation set before production; 0.5/0.5, per-step 0.1 and the CER threshold are contract defaults pending measurement, and the reward must rank task success and transcript quality monotonically. AI: the student generates rollouts; MOS predictors label frozen TTS pairs offline; the Whisper teacher scores ASR tokens in the OPD option; deterministic gates and sandbox verdicts decide every online reward.</p></article>
+          <article><span data-en="OUTCOMES & ACCEPTANCE CRITERIA" data-zh="期望结果与验收条件">OUTCOMES & ACCEPTANCE CRITERIA</span><p data-en="Within-group variance stays alive on hard audio; language-confusion rate falls without CER regressions; agent task success rises with process scores improving step-by-step; all proven at the eval gate before promotion." data-zh="困难音频上组内方差始终存活；语种混淆率下降且 CER 不回退；agent 任务成功率上升、过程分逐步改善；全部在晋升前由评测门证明。">Within-group variance stays alive on hard audio; language-confusion rate falls without CER regressions; agent task success rises with process scores improving step-by-step; all proven at the eval gate before promotion.</p></article>
+        </div>
+        <div class="repo">
+          <div class="repo-label" data-en="DOCS & CODE" data-zh="相关文档与代码">DOCS & CODE</div>
+          <div class="repo-links">
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/hkvoiceagent/train/configs/sft_asr.yaml" target="_blank" rel="noreferrer">hkvoiceagent/train/configs/sft_asr.yaml</a>
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/hkvoiceagent/train/configs/grpo_asr.yaml" target="_blank" rel="noreferrer">hkvoiceagent/train/configs/grpo_asr.yaml</a>
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/hkvoiceagent/train/configs/dpo_tts.yaml" target="_blank" rel="noreferrer">hkvoiceagent/train/configs/dpo_tts.yaml</a>
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/hkvoiceagent/train/configs/grpo_agent.yaml" target="_blank" rel="noreferrer">hkvoiceagent/train/configs/grpo_agent.yaml</a>
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/hkvoiceagent/harness/trajectory_schema.py" target="_blank" rel="noreferrer">hkvoiceagent/harness/trajectory_schema.py</a>
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/docs/reward-design.md" target="_blank" rel="noreferrer" data-en="docs/reward-design.md" data-zh="docs/reward-design.zh.md" data-en-href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/docs/reward-design.md" data-zh-href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/docs/reward-design.zh.md">docs/reward-design.md</a>
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/docs/training-objectives.md" target="_blank" rel="noreferrer" data-en="docs/training-objectives.md" data-zh="docs/training-objectives.zh.md" data-en-href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/docs/training-objectives.md" data-zh-href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/docs/training-objectives.zh.md">docs/training-objectives.md</a>
+          </div>
+          <p class="check" data-en="Configs are plan artifacts: exact trainer keys are pinned at kickoff; this repository executes no training objective. The ablation plan (PPO + learned RM, sparse-only outcome reward, binary gate vs partial credit, DPO vs SFT-only TTS) runs on the same data, harness and eval gate." data-zh="配置是计划产物：确切 trainer key 在启动时钉住；本仓库不执行任何训练目标。消融计划（PPO + 学习型 RM、仅稀疏结果奖励、二值门 vs 部分分、DPO vs 仅 SFT 的 TTS）在同一数据、harness 与 eval gate 上跑。">Configs are plan artifacts: exact trainer keys are pinned at kickoff; this repository executes no training objective. The ablation plan (PPO + learned RM, sparse-only outcome reward, binary gate vs partial credit, DPO vs SFT-only TTS) runs on the same data, harness and eval gate.</p>
+        </div>
+      </article>
+
+      <article class="stage-section" id="inference">
+        <div class="stage-index">4 / INFERENCE</div>
+        <h3 data-en="Edge MLX + server tiers" data-zh="端侧 MLX + 服务端分层">Edge MLX + server tiers</h3>
+        <p class="stage-lead" data-en="Where the model runs is a product decision: a dictation must not wait for a round trip, and a cockpit assistant must work in a tunnel. The design puts the default path on the device and keeps server tiers for what the device cannot carry." data-zh="模型在哪里运行是产品决策：听写不能等一个来回，座舱助手必须在隧道里也能用。设计把默认路径放在端侧，服务端分层只承接端侧扛不动的部分。">Where the model runs is a product decision: a dictation must not wait for a round trip, and a cockpit assistant must work in a tunnel. The design puts the default path on the device and keeps server tiers for what the device cannot carry.</p>
+        <p class="stage-body"><span data-en="On Apple silicon, SGLang-Omni MLX runs the edge path; server tiers use vLLM / faster-whisper. Streaming partial commit is the latency mechanism: the stable prefix of a transcript is committed while the user still speaks, and only the unstable tail is finalized after the endpoint; post-stop wait shrinks from the whole utterance to its last segment. " data-zh="Apple silicon 上由 SGLang-Omni MLX 跑端侧路径；服务端分层用 vLLM / faster-whisper。流式部分提交是延迟机制：用户还在说时就提交转写的稳定前缀，端点之后只定稿不稳定尾部，post-stop wait 从整句话缩到最后一段。">On Apple silicon, SGLang-Omni MLX runs the edge path; server tiers use vLLM / faster-whisper. Streaming partial commit is the latency mechanism: the stable prefix of a transcript is committed while the user still speaks, and only the unstable tail is finalized after the endpoint; post-stop wait shrinks from the whole utterance to its last segment. </span><a class="cite" href="https://github.com/sgl-project/sglang-omni" target="_blank" rel="noreferrer" data-en="(Voxt / SGLang-Omni, sgl-project/sglang-omni) " data-zh="（Voxt / SGLang-Omni，sgl-project/sglang-omni）">(Voxt / SGLang-Omni, sgl-project/sglang-omni) </a><span data-en="Speculative drafts (DFlash / Distil-Whisper) propose tokens the target verifies, so speed never changes outputs. " data-zh="投机草稿（DFlash / Distil-Whisper）提议 token、目标验证，提速绝不改变输出。">Speculative drafts (DFlash / Distil-Whisper) propose tokens the target verifies, so speed never changes outputs. </span><a class="cite" href="https://arxiv.org/abs/2211.17192" target="_blank" rel="noreferrer" data-en="(speculative decoding, arXiv:2211.17192) " data-zh="（投机解码，arXiv:2211.17192）">(speculative decoding, arXiv:2211.17192) </a><span data-en="Memory is a budget: models unload after 10 minutes idle, and every model download is SHA-256-pinned so the binary you evaluated is the binary you run." data-zh="内存是预算：空闲 10 分钟卸载模型；每次模型下载 SHA-256 钉住，你评测的二进制就是你运行的二进制。">Memory is a budget: models unload after 10 minutes idle, and every model download is SHA-256-pinned so the binary you evaluated is the binary you run.</span></p>
+        <div class="roles">
+          <article><span data-en="CHALLENGES & PAIN POINTS" data-zh="项目难点与麻烦点">CHALLENGES & PAIN POINTS</span><p data-en="A 30-second stall once per hundred turns destroys trust while the average looks fine, and post-stop wait is rarely measured; both channels must stay open: barge-in yields within a deadline and only the uncommitted tail rolls back, or the pipeline freezes or double-talks; MLX on Apple silicon under a memory budget forces unload-after-idle, and tunnels and multi-zone audio degrade routing; quantization, distillation and speculative decoding are acceptable only when outputs do not change." data-zh="一百个话轮里一次 30 秒卡顿就毁掉信任，平均值看着还好，post-stop wait 很少被测量；两条通道都要开着：barge-in 在期限内让出、只回退未提交的尾部，否则管线会冻结或双讲；Apple silicon 上的 MLX 受内存预算约束必须空闲卸载，隧道与多音区让路由劣化；量化、蒸馏、投机解码只有输出不变才可用。">A 30-second stall once per hundred turns destroys trust while the average looks fine, and post-stop wait is rarely measured; both channels must stay open: barge-in yields within a deadline and only the uncommitted tail rolls back, or the pipeline freezes or double-talks; MLX on Apple silicon under a memory budget forces unload-after-idle, and tunnels and multi-zone audio degrade routing; quantization, distillation and speculative decoding are acceptable only when outputs do not change.</p></article>
+          <article><span data-en="KEY DESIGN JUDGMENTS" data-zh="关键设计判断">KEY DESIGN JUDGMENTS</span><p data-en="Local-first by default with the server as fallback; this decision covers privacy and tunnel operation in one place. Commit stable prefixes early. Output correctness is never traded for latency. Pin downloads; unload on idle." data-zh="默认本地优先、服务端兜底；一个决策同时覆盖隐私与隧道可用。尽早提交稳定前缀。绝不用输出正确性换延迟。钉住下载；空闲卸载。">Local-first by default with the server as fallback; this decision covers privacy and tunnel operation in one place. Commit stable prefixes early. Output correctness is never traded for latency. Pin downloads; unload on idle.</p></article>
+          <article><span data-en="HUMAN / AI SPLIT" data-zh="人与AI分工">HUMAN / AI SPLIT</span><p data-en="Human: the tier split (what runs on-device vs server), latency SLOs, memory budgets, and the pinned model manifest. AI: the models transcribe, plan and speak; draft models speculate and the target model verifies every token." data-zh="人：分层划分（什么上端侧、什么上服务端）、延迟 SLO、内存预算、钉住的模型清单。AI：模型负责转写、规划与发声；草稿模型投机，目标模型验证每个 token。">Human: the tier split (what runs on-device vs server), latency SLOs, memory budgets, and the pinned model manifest. AI: the models transcribe, plan and speak; draft models speculate and the target model verifies every token.</p></article>
+          <article><span data-en="OUTCOMES & ACCEPTANCE CRITERIA" data-zh="期望结果与验收条件">OUTCOMES & ACCEPTANCE CRITERIA</span><p data-en="Post-stop wait measured at p95 per tier; RTF below 1 on the edge path; identical outputs with and without speculation; a cold start that loads only what the session needs." data-zh="逐层以 p95 度量 post-stop wait；端侧路径 RTF 低于 1；开不开投机输出一致；冷启动只加载会话所需。">Post-stop wait measured at p95 per tier; RTF below 1 on the edge path; identical outputs with and without speculation; a cold start that loads only what the session needs.</p></article>
+        </div>
+        <div class="repo">
+          <div class="repo-label" data-en="DOCS & CODE" data-zh="相关文档与代码">DOCS & CODE</div>
+          <div class="repo-links">
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/docs/inference-serving.md" target="_blank" rel="noreferrer" data-en="docs/inference-serving.md" data-zh="docs/inference-serving.zh.md" data-en-href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/docs/inference-serving.md" data-zh-href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/docs/inference-serving.zh.md">docs/inference-serving.md</a>
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/docs/distributed.md" target="_blank" rel="noreferrer" data-en="docs/distributed.md" data-zh="docs/distributed.zh.md" data-en-href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/docs/distributed.md" data-zh-href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/docs/distributed.zh.md">docs/distributed.md</a>
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/hkvoiceagent/eval/speech_metrics.py" target="_blank" rel="noreferrer">hkvoiceagent/eval/speech_metrics.py</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="stage-section" id="harness">
+        <div class="stage-index">5 / HARNESS</div>
+        <h3 data-en="Seeded scenarios, tool sandbox" data-zh="带种子场景，工具沙盒">Seeded scenarios, tool sandbox</h3>
+        <p class="stage-lead" data-en="Quiet studio audio does not catch real failures: a child interrupting at home (daily), three languages taking turns in a meeting room (office), a passenger interrupting over highway noise (cockpit). The harness reproduces each scenario family (daily / office / cockpit) deterministically: same seed, same episode, so every failure can be replayed exactly." data-zh="安静录音棚音频抓不住真实失败：家里孩子插话（日常）、会议室里三种语言轮流（办公）、高速噪声里乘客插话（座舱）。harness 确定性地复现每个场景族（日常 / 办公 / 座舱）：同 seed 同 episode，每个失败都能精确重放。">Quiet studio audio does not catch real failures: a child interrupting at home (daily), three languages taking turns in a meeting room (office), a passenger interrupting over highway noise (cockpit). The harness reproduces each scenario family (daily / office / cockpit) deterministically: same seed, same episode, so every failure can be replayed exactly.</p>
+        <p class="stage-body" data-en="The scenario simulator generates noise profiles, multi-zone microphone gains and barge-in timestamps as JSON: the active zone has gain 1.0, interruptions come from other zones and stay inside the episode. Every session, simulated or online, serializes to the six-segment trajectory schema (task, context, actions, feedback, corrections, outcome) with five action kinds, so failure attribution and process rewards read one contract. The tool-calling sandbox executes agent actions deterministically; hotword biasing handles names and addresses; diarization separates up to 8 speakers; History-Retry-from-recording lets a failed episode be retried from the original audio without re-recording a human. The full-duplex session manager keeps both audio channels open: a barge-in yields within a fixed deadline and rolls back only the uncommitted speech tail (the committed prefix is kept), while backchannels and proactive chime-ins are gated by a speech-eagerness knob; the decision log feeds the duplex eval gates and a duplex RL reward. Seeded trilingual turns (yue / zh / en, mixed inside one turn) run through the reply-language policy: explicit override beats dominant turn language beats the Hong Kong default (yue). The resulting language decision log feeds the language-consistency gates and a trilingual RL reward." data-zh="场景模拟器把噪声 profile、多音区麦克风增益、barge-in 时间戳生成为 JSON：活跃音区增益 1.0，插话来自其他音区且落在 episode 内。每个会话，模拟或在线，都序列化到六段轨迹 schema（task、context、actions、feedback、corrections、outcome），五类动作，失败归因与过程奖励读同一份契约。工具调用沙盒确定性执行 agent 动作；热词偏置处理人名地名；说话人分离至多 8 人；History-Retry-from-recording 让失败 episode 从原始录音重试，无需人重录。全双工会话管理器让两条音频通道都开着：barge-in 在固定期限内让出、只回退未提交的语音尾部（已提交前缀保留），backchannel 与主动插话由 speech-eagerness 旋钮门控；决策日志喂给双工评测门与双工 RL 奖励。带种子三语话轮（yue / zh / en，话轮内混说）流经回答语言策略：显式指定 &gt; 主导话轮语言 &gt; 香港默认（yue）。产生的语言决策日志喂给语言一致性门与三语 RL 奖励。">The scenario simulator generates noise profiles, multi-zone microphone gains and barge-in timestamps as JSON: the active zone has gain 1.0, interruptions come from other zones and stay inside the episode. Every session, simulated or online, serializes to the six-segment trajectory schema (task, context, actions, feedback, corrections, outcome) with five action kinds, so failure attribution and process rewards read one contract. The tool-calling sandbox executes agent actions deterministically; hotword biasing handles names and addresses; diarization separates up to 8 speakers; History-Retry-from-recording lets a failed episode be retried from the original audio without re-recording a human. The full-duplex session manager keeps both audio channels open: a barge-in yields within a fixed deadline and rolls back only the uncommitted speech tail (the committed prefix is kept), while backchannels and proactive chime-ins are gated by a speech-eagerness knob; the decision log feeds the duplex eval gates and a duplex RL reward. Seeded trilingual turns (yue / zh / en, mixed inside one turn) run through the reply-language policy: explicit override beats dominant turn language beats the Hong Kong default (yue). The resulting language decision log feeds the language-consistency gates and a trilingual RL reward.</p>
+        <div class="roles">
+          <article><span data-en="CHALLENGES & PAIN POINTS" data-zh="项目难点与麻烦点">CHALLENGES & PAIN POINTS</span><p data-en="Unseeded episodes end every regression argument in works-on-my-audio, and live recordings must never be replayed as eval; genuine yue / zh / en mixing inside one turn needs correct reply-language labels plus seeded faults (missing override, wrong reply language, mixed-plan collapse); duplex decisions (floor, overlap, backchannel vs chime-in) need a complete decision log or interruption correctness cannot be scored; sim and online sessions must share the six-segment contract, and tools must stay inside a closed action set with deterministic gates." data-zh="episode 不带种子，回归争论就停在「在我这段音频上没问题」，现场录音绝不能当 eval 重放；单个话轮内真实的 yue / zh / en 混说要带正确回答语言标签和种子故障（缺覆盖、答错语言、混合计划崩塌）；双工决策（发言权、重叠、backchannel 与插话时机）需要完整决策日志，否则打断正确率无法打分；模拟与在线会话必须共用六段契约，工具必须留在闭合动作集与确定性门内。">Unseeded episodes end every regression argument in works-on-my-audio, and live recordings must never be replayed as eval; genuine yue / zh / en mixing inside one turn needs correct reply-language labels plus seeded faults (missing override, wrong reply language, mixed-plan collapse); duplex decisions (floor, overlap, backchannel vs chime-in) need a complete decision log or interruption correctness cannot be scored; sim and online sessions must share the six-segment contract, and tools must stay inside a closed action set with deterministic gates.</p></article>
+          <article><span data-en="KEY DESIGN JUDGMENTS" data-zh="关键设计判断">KEY DESIGN JUDGMENTS</span><p data-en="A seeded script replays exactly; a live recording never does. Determinism comes first. One schema for simulated and online sessions keeps the flywheel and the harness aligned. Audio rendering is a downstream plan step, stated as such." data-zh="带种子脚本精确重放，现场录音做不到。确定性优先。模拟与在线会话共用一份 schema，飞轮与 harness 不会漂移。音频渲染是下游计划步骤，如实写明。">A seeded script replays exactly; a live recording never does. Determinism comes first. One schema for simulated and online sessions keeps the flywheel and the harness aligned. Audio rendering is a downstream plan step, stated as such.</p></article>
+          <article><span data-en="HUMAN / AI SPLIT" data-zh="人与AI分工">HUMAN / AI SPLIT</span><p data-en="Human: the episode library (which noise profiles, which barge-in patterns), the trajectory schema, sandbox isolation, and which scenarios matter. AI: the agent plans, selects tools, generates parameters, judges execution and recovers from errors inside the sandbox; its trajectories become gold training data after review." data-zh="人：episode 库（哪些噪声 profile、哪些 barge-in 模式）、轨迹 schema、沙盒隔离，以及哪些场景重要。AI：agent 在沙盒里规划、选工具、生成参数、判断执行、从错误恢复；它的轨迹经审核后成为 gold 训练数据。">Human: the episode library (which noise profiles, which barge-in patterns), the trajectory schema, sandbox isolation, and which scenarios matter. AI: the agent plans, selects tools, generates parameters, judges execution and recovers from errors inside the sandbox; its trajectories become gold training data after review.</p></article>
+          <article><span data-en="OUTCOMES & ACCEPTANCE CRITERIA" data-zh="期望结果与验收条件">OUTCOMES & ACCEPTANCE CRITERIA</span><p data-en="Same seed, same script; active-zone gain 1.0; barge-ins from other zones inside the episode; every regression replayable from JSON without a human re-recording." data-zh="同 seed 同脚本；活跃音区增益 1.0；barge-in 来自其他音区且在 episode 内；每个回归从 JSON 重放，无需人重录。">Same seed, same script; active-zone gain 1.0; barge-ins from other zones inside the episode; every regression replayable from JSON without a human re-recording.</p></article>
+        </div>
+        <div class="repo">
+          <div class="repo-label" data-en="DOCS & CODE" data-zh="相关文档与代码">DOCS & CODE</div>
+          <div class="repo-links">
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/hkvoiceagent/harness/scenario_simulator.py" target="_blank" rel="noreferrer">hkvoiceagent/harness/scenario_simulator.py</a>
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/hkvoiceagent/harness/full_duplex_session_manager.py" target="_blank" rel="noreferrer">hkvoiceagent/harness/full_duplex_session_manager.py</a>
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/hkvoiceagent/harness/response_language_policy.py" target="_blank" rel="noreferrer">hkvoiceagent/harness/response_language_policy.py</a>
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/hkvoiceagent/harness/trajectory_schema.py" target="_blank" rel="noreferrer">hkvoiceagent/harness/trajectory_schema.py</a>
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/tests/test_scenario_simulator.py" target="_blank" rel="noreferrer">tests/test_scenario_simulator.py</a>
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/deploy/sandbox/compose.yml" target="_blank" rel="noreferrer">deploy/sandbox/compose.yml</a>
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/docs/harness-sandbox.md" target="_blank" rel="noreferrer" data-en="docs/harness-sandbox.md" data-zh="docs/harness-sandbox.zh.md" data-en-href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/docs/harness-sandbox.md" data-zh-href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/docs/harness-sandbox.zh.md">docs/harness-sandbox.md</a>
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/docs/full-duplex.md" target="_blank" rel="noreferrer" data-en="docs/full-duplex.md" data-zh="docs/full-duplex.zh.md" data-en-href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/docs/full-duplex.md" data-zh-href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/docs/full-duplex.zh.md">docs/full-duplex.md</a>
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/docs/language-policy.md" target="_blank" rel="noreferrer" data-en="docs/language-policy.md" data-zh="docs/language-policy.zh.md" data-en-href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/docs/language-policy.md" data-zh-href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/docs/language-policy.zh.md">docs/language-policy.md</a>
+          </div>
+          <div class="codeblock"><button class="copy" type="button">copy</button><pre><code>make sim        # python3 -m hkvoiceagent.harness.scenario_simulator --seed 42 --duration 60 --profile highway --family cockpit
+make duplex     # python3 -m hkvoiceagent.harness.scenario_simulator --duplex --trajectory --seed 42 --duration 30 --interruptions 2
+make trilingual # python3 -m hkvoiceagent.harness.scenario_simulator --trilingual --trajectory --seed 42 --turns 3 --family cockpit</code></pre></div>
+          <p class="check" data-en="Check: active zone gain is 1.0, barge-ins come from other zones and stay inside the episode. Runs today on CPU; audio rendering is a downstream plan step." data-zh="检查：活跃音区增益 1.0，barge-in 来自其他音区且落在 episode 内。今天在 CPU 上可跑；音频渲染是下游计划步骤。">Check: active zone gain is 1.0, barge-ins come from other zones and stay inside the episode. Runs today on CPU; audio rendering is a downstream plan step.</p>
+        </div>
+      </article>
+
+      <article class="stage-section" id="eval">
+        <div class="stage-index">6 / EVAL</div>
+        <h3 data-en="Gated metrics, human rubric" data-zh="门控指标，人工评分">Gated metrics, human rubric</h3>
+        <p class="stage-lead" data-en="“It sounds better” is not a release criterion. Each family gets metrics that match its job, a gate against a recorded baseline, and a human rubric where numbers cannot capture quality, because a voice assistant is judged by ears as well as edit distance." data-zh="「听起来更好」不是发布标准。每一类用匹配其职责的指标、对记录基线的门、以及数字无法刻画质量处的人工评分，因为语音助手既由耳朵也由编辑距离评判。">“It sounds better” is not a release criterion. Each family gets metrics that match its job, a gate against a recorded baseline, and a human rubric where numbers cannot capture quality, because a voice assistant is judged by ears as well as edit distance.</p>
+        <p class="stage-body" data-en="ASR: WER / CER with code-switching suites (SEAME, MER) so mixed-language speech is measured per slice. TTS: UTMOS / DNSMOS / NISQA / seed-tts-eval as offline quality evidence plus a human listening rubric. Agent: task success, tool-call accuracy, barge-in recovery, end-to-end latency and post-stop wait. Full duplex: barge-in stop latency, interruption correctness (yielded in time and rollback accounting ran), double-talk resolution, chime-in timing and backchannel coverage, graded from the harness-side event log and capped by the rubric. Language consistency: response-language accuracy, code-switch preservation and language confusion rate, from the reply-language decision log; accuracy and confusion are release gates, preservation is monitored per scenario family and capped by the rubric (an agent that answers everything in one language must not farm the confusion term). Efficiency: RTF (real-time factor) per tier. The metric arithmetic (WER / CER / MER, post-stop wait aggregation, duplex gates) is pure Python and tested on CPU today; the full benchmark runner is a plan artifact. Every new training pool is contamination-checked against the eval sets before it trains." data-zh="ASR：WER / CER 加语码转换套件（SEAME、MER），混合语言按切片测量。TTS：UTMOS / DNSMOS / NISQA / seed-tts-eval 作离线质量证据，加人工听音 rubric。Agent：任务成功率、工具调用准确率、barge-in 恢复率、端到端延迟、post-stop wait。全双工：barge-in 停止延迟、打断正确率（及时让出且回退记账已跑）、双 talk 解决率、插话时机、backchannel 覆盖率，由 harness 侧事件日志打分并由 rubric 封顶。语言一致性：回答语言准确率、语码转换保留率与语言混淆率，取自回答语言决策日志；准确率与混淆率是发布门，保留率按场景族监控并由 rubric 封顶（什么都用一种语言回答的 Agent 不该刷混淆率的分）。效率：逐层 RTF（实时率）。指标算术（WER / CER / MER、post-stop wait 聚合、双工门）是纯 Python，今天在 CPU 上可测；完整基准 runner 是计划产物。每个新训练池训练前都对评测集做污染检查。">ASR: WER / CER with code-switching suites (SEAME, MER) so mixed-language speech is measured per slice. TTS: UTMOS / DNSMOS / NISQA / seed-tts-eval as offline quality evidence plus a human listening rubric. Agent: task success, tool-call accuracy, barge-in recovery, end-to-end latency and post-stop wait. Full duplex: barge-in stop latency, interruption correctness (yielded in time and rollback accounting ran), double-talk resolution, chime-in timing and backchannel coverage, graded from the harness-side event log and capped by the rubric. Language consistency: response-language accuracy, code-switch preservation and language confusion rate, from the reply-language decision log; accuracy and confusion are release gates, preservation is monitored per scenario family and capped by the rubric (an agent that answers everything in one language must not farm the confusion term). Efficiency: RTF (real-time factor) per tier. The metric arithmetic (WER / CER / MER, post-stop wait aggregation, duplex gates) is pure Python and tested on CPU today; the full benchmark runner is a plan artifact. Every new training pool is contamination-checked against the eval sets before it trains.</p>
+        <div class="roles">
+          <article><span data-en="CHALLENGES & PAIN POINTS" data-zh="项目难点与麻烦点">CHALLENGES & PAIN POINTS</span><p data-en="WER / CER across Han and Latin scripts is a judgment call, and the official SEAME scorer is unavailable; blended averages hide yue regressions, so per-slice reporting is mandatory; metrics get farmed: one-language answers farm consistency terms and dead silence scores 100% interruption recovery; human raters and automated gates can disagree, and disagreement must block promotion; eval text drifting into training through synthesis or mining invalidates every number." data-zh="跨汉字与拉丁文的 WER / CER 是判断题，官方 SEAME scorer 也不在手上；混合平均会藏住 yue 回退，必须逐切片出报；指标会被刷：只用一种语言回答刷一致性分、完全安静拿 100% 打断恢复率；人工评分与自动门可以分歧，分歧必须拦下晋升；评测文本经合成或挖掘漂进训练，所有数字作废。">WER / CER across Han and Latin scripts is a judgment call, and the official SEAME scorer is unavailable; blended averages hide yue regressions, so per-slice reporting is mandatory; metrics get farmed: one-language answers farm consistency terms and dead silence scores 100% interruption recovery; human raters and automated gates can disagree, and disagreement must block promotion; eval text drifting into training through synthesis or mining invalidates every number.</p></article>
+          <article><span data-en="KEY DESIGN JUDGMENTS" data-zh="关键设计判断">KEY DESIGN JUDGMENTS</span><p data-en="Code-switching is measured explicitly and per slice. Post-stop wait at p95. Metric arithmetic is pinned in tested pure Python so the gate cannot drift. Contamination checks run before training." data-zh="语码转换显式、逐切片测量。post-stop wait 看 p95。指标算术钉在可测的纯 Python 里，门不会漂移。污染检查在训练前跑。">Code-switching is measured explicitly and per slice. Post-stop wait at p95. Metric arithmetic is pinned in tested pure Python so the gate cannot drift. Contamination checks run before training.</p></article>
+          <article><span data-en="HUMAN / AI SPLIT" data-zh="人与AI分工">HUMAN / AI SPLIT</span><p data-en="Human: the listening rubric, baseline sign-off, and the promote / rollback decision at the canary gate; humans judge naturalness. AI: models produce the outputs being measured; MOS predictors score TTS offline as evidence, never as an online reward or a release gate." data-zh="人：听音 rubric、基线签核、金丝雀门上的晋升/回滚决策；自然度由人评。AI：模型产出被测量的输出；MOS 预测器离线给 TTS 打分作证据，绝不做在线奖励或发布门。">Human: the listening rubric, baseline sign-off, and the promote / rollback decision at the canary gate; humans judge naturalness. AI: models produce the outputs being measured; MOS predictors score TTS offline as evidence, never as an online reward or a release gate.</p></article>
+          <article><span data-en="OUTCOMES & ACCEPTANCE CRITERIA" data-zh="期望结果与验收条件">OUTCOMES & ACCEPTANCE CRITERIA</span><p data-en="A gated report per family against the recorded baseline; promotion only on improvement; every metric reproducible from the same inputs on any CPU." data-zh="逐类对记录基线的门控报告；只有改进才晋升；每个指标在任何 CPU 上由相同输入可复现。">A gated report per family against the recorded baseline; promotion only on improvement; every metric reproducible from the same inputs on any CPU.</p></article>
+        </div>
+        <div class="repo">
+          <div class="repo-label" data-en="DOCS & CODE" data-zh="相关文档与代码">DOCS & CODE</div>
+          <div class="repo-links">
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/hkvoiceagent/eval/speech_metrics.py" target="_blank" rel="noreferrer">hkvoiceagent/eval/speech_metrics.py</a>
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/hkvoiceagent/eval/duplex_interaction_metrics.py" target="_blank" rel="noreferrer">hkvoiceagent/eval/duplex_interaction_metrics.py</a>
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/hkvoiceagent/eval/language_consistency_metrics.py" target="_blank" rel="noreferrer">hkvoiceagent/eval/language_consistency_metrics.py</a>
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/tests/test_speech_metrics.py" target="_blank" rel="noreferrer">tests/test_speech_metrics.py</a>
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/hkvoiceagent/data/synthetic_audio_quality_checks.py" target="_blank" rel="noreferrer">hkvoiceagent/data/synthetic_audio_quality_checks.py</a>
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/docs/eval-metrics.md" target="_blank" rel="noreferrer" data-en="docs/eval-metrics.md" data-zh="docs/eval-metrics.zh.md" data-en-href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/docs/eval-metrics.md" data-zh-href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/docs/eval-metrics.zh.md">docs/eval-metrics.md</a>
+          </div>
+          <div class="codeblock"><button class="copy" type="button">copy</button><pre><code>make test   # pytest: WER / CER / MER arithmetic, post-stop wait aggregation, duplex and language-consistency gates</code></pre></div>
+        </div>
+      </article>
+
+      <article class="stage-section" id="safety">
+        <div class="stage-index">7 / SAFETY</div>
+        <h3 data-en="Red/blue pre-release gates" data-zh="红蓝发布前门">Red/blue pre-release gates</h3>
+        <p class="stage-lead" data-en="A voice agent carries two kinds of risk a text chatbot does not: a cloned voice can impersonate a real person, and audio itself can carry hidden instructions. Safety here is both a red/blue exercise and a set of privacy defaults that hold even when nobody is attacking." data-zh="语音 Agent 带着文本聊天机器人没有的两类风险：克隆的声音能冒充真人，音频本身能携带隐藏指令。这里的安全既是红蓝对抗，也是一组即使没人攻击也始终成立的隐私默认。">A voice agent carries two kinds of risk a text chatbot does not: a cloned voice can impersonate a real person, and audio itself can carry hidden instructions. Safety here is both a red/blue exercise and a set of privacy defaults that hold even when nobody is attacking.</p>
+        <p class="stage-body" data-en="Red teams attack voice-clone consent (cloning a speaker without authorization), deepfake misuse, audio prompt injection (instructions hidden in noise or ultrasonics), PII leakage through the flywheel, and watermark removal. Blue teams answer with consent checks, injection filters, desensitization before any log enters the loop, and watermark verification. The privacy defaults are architectural: on-device inference first, audio never sent to the LLM (text only), Keychain-style secret storage, no analytics. The playbook passes before release; canary and rollback gates take over afterwards." data-zh="红队攻击声音克隆授权（未经授权克隆说话人）、深伪滥用、音频提示注入（藏在噪声或超声里的指令）、经飞轮的 PII 泄漏、水印去除。蓝队以授权检查、注入过滤、任何日志进闭环前的脱敏、水印验证回应。隐私默认是架构性的：端侧推理优先、音频绝不进 LLM（只进文本）、Keychain 式秘密存储、无 analytics。发布前先过 playbook；之后金丝雀与回滚门接手。">Red teams attack voice-clone consent (cloning a speaker without authorization), deepfake misuse, audio prompt injection (instructions hidden in noise or ultrasonics), PII leakage through the flywheel, and watermark removal. Blue teams answer with consent checks, injection filters, desensitization before any log enters the loop, and watermark verification. The privacy defaults are architectural: on-device inference first, audio never sent to the LLM (text only), Keychain-style secret storage, no analytics. Nothing ships until the playbook passes; canary and rollback gates take over afterwards.</p>
+        <div class="roles">
+          <article><span data-en="CHALLENGES & PAIN POINTS" data-zh="项目难点与麻烦点">CHALLENGES & PAIN POINTS</span><p data-en="Real misuse classes: voice-clone consent, deepfake misuse, audio prompt injection (noise-carried or ultrasonic instructions), PII riding into the flywheel through online logs, and watermark stripping; privacy defaults erode under feature pressure, and every cloud-audio shortcut breaks the local-first architecture; yue toxic / PII detection has far fewer resources than zh / en, and code-switching can smuggle content past monolingual filters; desensitization must run before any log enters the loop, with tiered access after." data-zh="真实滥用类别：声音克隆授权、深伪滥用、音频提示注入（藏在噪声或超声里的指令）、PII 随在线日志进飞轮、水印剥离；隐私默认会被功能压力侵蚀，每一处「把音频送云端」的捷径都在拆本地优先架构；yue 的毒性 / PII 检测资源远少于 zh / en，code-switching 能把内容夹带过单语过滤器；脱敏必须在任何日志进闭环之前执行，之后分级访问。">Real misuse classes: voice-clone consent, deepfake misuse, audio prompt injection (noise-carried or ultrasonic instructions), PII riding into the flywheel through online logs, and watermark stripping; privacy defaults erode under feature pressure, and every cloud-audio shortcut breaks the local-first architecture; yue toxic / PII detection has far fewer resources than zh / en, and code-switching can smuggle content past monolingual filters; desensitization must run before any log enters the loop, with tiered access after.</p></article>
+          <article><span data-en="KEY DESIGN JUDGMENTS" data-zh="关键设计判断">KEY DESIGN JUDGMENTS</span><p data-en="Privacy lives in the architecture: audio never reaches the LLM, so whole attack classes die at the boundary. Desensitization runs before the flywheel. Safety gates run before canary, always." data-zh="隐私写在架构里：音频绝不到 LLM，整类攻击死在边界上。脱敏在飞轮之前。安全门永远先于金丝雀。">Privacy lives in the architecture: audio never reaches the LLM, so whole attack classes die at the boundary. Desensitization runs before the flywheel. Safety gates run before canary, always.</p></article>
+          <article><span data-en="HUMAN / AI SPLIT" data-zh="人与AI分工">HUMAN / AI SPLIT</span><p data-en="Human: the red/blue playbook, consent policy, the release veto, and reviewing any PII that desensitization might have missed. AI: red-team models generate attack audio and injection attempts; deterministic filters and consent checks decide what passes." data-zh="人：红蓝 playbook、授权政策、发布否决权、复查脱敏可能漏掉的 PII。AI：红队模型生成攻击音频与注入尝试；确定性过滤与授权检查裁决什么能通过。">Human: the red/blue playbook, consent policy, the release veto, and reviewing any PII that desensitization might have missed. AI: red-team models generate attack audio and injection attempts; deterministic filters and consent checks decide what passes.</p></article>
+          <article><span data-en="OUTCOMES & ACCEPTANCE CRITERIA" data-zh="期望结果与验收条件">OUTCOMES & ACCEPTANCE CRITERIA</span><p data-en="The playbook passes before any release; every accepted attack becomes a regression episode in the seeded harness; no audio leaves the device by default." data-zh="任何发布前 playbook 通过；每个被接受的攻击成为带种子 harness 里的回归 episode；默认没有音频离开设备。">The playbook passes before any release; every accepted attack becomes a regression episode in the seeded harness; no audio leaves the device by default.</p></article>
+        </div>
+        <div class="repo">
+          <div class="repo-label" data-en="DOCS & CODE" data-zh="相关文档与代码">DOCS & CODE</div>
+          <div class="repo-links">
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/docs/safety-playbook.md" target="_blank" rel="noreferrer" data-en="docs/safety-playbook.md" data-zh="docs/safety-playbook.zh.md" data-en-href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/docs/safety-playbook.md" data-zh-href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/docs/safety-playbook.zh.md">docs/safety-playbook.md</a>
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/hkvoiceagent/data/synthetic_audio_quality_checks.py" target="_blank" rel="noreferrer">hkvoiceagent/data/synthetic_audio_quality_checks.py</a>
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/hkvoiceagent/harness/scenario_simulator.py" target="_blank" rel="noreferrer">hkvoiceagent/harness/scenario_simulator.py</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="stage-section" id="ops">
+        <div class="stage-index">8 / OPS</div>
+        <h3 data-en="Telemetry-first operations" data-zh="telemetry 为本的运维">Telemetry-first operations</h3>
+        <p class="stage-lead" data-en="Averages hide tail failures: a 30-second stall, a zone that stops responding, a tool timeout in one scenario family. Operations monitors tail metrics, and every watched failure becomes flywheel input." data-zh="平均数会掩盖尾部失败：一次 30 秒卡顿、一个停止响应的音区、某个场景族里超时的工具。运维盯住尾部指标，每个被盯住的失败都成为飞轮输入。">Averages hide tail failures: a 30-second stall, a zone that stops responding, a tool timeout in one scenario family. Operations monitors tail metrics, and every watched failure becomes flywheel input.</p>
+        <p class="stage-body" data-en="OpenTelemetry, Prometheus and Grafana carry SLOs on RTF, post-stop wait and barge-in recovery at p95 granularity. Release is a canary traffic slice with an error-budget gate that decides promote or rollback; the previous model stays loadable. Flywheel operations run the bad-case kanban: mined clusters become issues with repro, trace id and hypothesis; accepted issues add data rules and regression episodes, then eval reruns. The loop is deliberate: a human accepts each issue before it changes training." data-zh="OpenTelemetry、Prometheus、Grafana 承载 RTF、post-stop wait、barge-in 恢复率的 SLO，按 p95 口径。发布是一个金丝雀流量切片，错误预算门决定晋升或回滚；上一模型保持可加载。飞轮运营跑坏例看板：挖掘聚类成为带 repro、trace id、假设的 issue；被接受的 issue 加数据规则与回归 episode，然后重跑评测。闭环是刻意的：每个 issue 由人接受后才改变训练。">OpenTelemetry, Prometheus and Grafana carry SLOs on RTF, post-stop wait and barge-in recovery at p95 granularity. Release is a canary traffic slice with an error-budget gate that decides promote or rollback; the previous model stays loadable. Flywheel operations run the bad-case kanban: mined clusters become issues with repro, trace id and hypothesis; accepted issues add data rules and regression episodes, then eval reruns. The loop is deliberate: a human accepts each issue before it changes training.</p>
+        <div class="roles">
+          <article><span data-en="CHALLENGES & PAIN POINTS" data-zh="项目难点与麻烦点">CHALLENGES & PAIN POINTS</span><p data-en="Latency SLOs must be p95 / p99 per scenario family, and per-zone blind spots hide failures in room averages; voice regressions are subjective until measured, and shipping a trilingual model needs error budgets and one-step rollback; the flywheel loop needs human acceptance at the tiering step or noise compounds, and the five mining signals need a bad-case kanban someone actually works; yue regressions are invisible in blended dashboards, so SLO slices must include language." data-zh="延迟 SLO 要按场景族取 p95 / p99，按音区的盲点会把失败藏进房间平均里；语音回归在测量前都是主观的，发布三语模型需要错误预算与一步回滚；飞轮闭环要在分层这一步有人接受，否则噪声会累积，五类挖掘信号要有真人在推的坏例看板；yue 回退在混合看板里看不见，SLO 切片必须带语言。">Latency SLOs must be p95 / p99 per scenario family, and per-zone blind spots hide failures in room averages; voice regressions are subjective until measured, and shipping a trilingual model needs error budgets and one-step rollback; the flywheel loop needs human acceptance at the tiering step or noise compounds, and the five mining signals need a bad-case kanban someone actually works; yue regressions are invisible in blended dashboards, so SLO slices must include language.</p></article>
+          <article><span data-en="KEY DESIGN JUDGMENTS" data-zh="关键设计判断">KEY DESIGN JUDGMENTS</span><p data-en="Alerts fire on tails and per-language slices. Releases use canary slices with an error budget; the previous model stays loadable. Every accepted bad case becomes a regression episode." data-zh="告警盯尾部与逐语言切片。发布用带错误预算的金丝雀切片；上一模型保持可加载。每个被接受的坏例成为回归 episode。">Alerts fire on tails and per-language slices. Releases use canary slices with an error budget; the previous model stays loadable. Every accepted bad case becomes a regression episode.</p></article>
+          <article><span data-en="HUMAN / AI SPLIT" data-zh="人与AI分工">HUMAN / AI SPLIT</span><p data-en="Human: on-call, SLO review, issue acceptance, and the promote / rollback call at the error-budget gate. AI: none in the decision path; signal rules and clustering are deterministic, and the model's production behavior is an input to the loop." data-zh="人：on-call、SLO 评审、issue 接受、错误预算门上的晋升/回滚决策。AI：决策路径上没有 AI；信号规则与聚类是确定性的，模型的生产行为只是闭环的输入。">Human: on-call, SLO review, issue acceptance, and the promote / rollback call at the error-budget gate. AI: none in the decision path; signal rules and clustering are deterministic, and the model's production behavior is an input to the loop.</p></article>
+          <article><span data-en="OUTCOMES & ACCEPTANCE CRITERIA" data-zh="期望结果与验收条件">OUTCOMES & ACCEPTANCE CRITERIA</span><p data-en="Live SLO dashboards, routed alerts, a canary gate that can roll back in one step, and a documented loop from production trace to data rule to regression episode." data-zh="实时 SLO 看板、已路由告警、一步可回滚的金丝雀门、以及从生产 trace 到数据规则再到回归 episode 的成文闭环。">Live SLO dashboards, routed alerts, a canary gate that can roll back in one step, and a documented loop from production trace to data rule to regression episode.</p></article>
+        </div>
+        <div class="repo">
+          <div class="repo-label" data-en="DOCS & CODE" data-zh="相关文档与代码">DOCS & CODE</div>
+          <div class="repo-links">
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/hkvoiceagent/telemetry/alerts.yml" target="_blank" rel="noreferrer">hkvoiceagent/telemetry/alerts.yml</a>
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/hkvoiceagent/telemetry/prometheus.yml" target="_blank" rel="noreferrer">hkvoiceagent/telemetry/prometheus.yml</a>
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/hkvoiceagent/data/online_log_feedback_loop.py" target="_blank" rel="noreferrer">hkvoiceagent/data/online_log_feedback_loop.py</a>
+            <a href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/docs/ops-runbook.md" target="_blank" rel="noreferrer" data-en="docs/ops-runbook.md" data-zh="docs/ops-runbook.zh.md" data-en-href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/docs/ops-runbook.md" data-zh-href="https://github.com/jerrylitech/HKVoiceAgent/blob/main/docs/ops-runbook.zh.md">docs/ops-runbook.md</a>
+          </div>
+          <ul class="checklist">
+            <li data-en="SLOs reviewed: RTF, post-stop wait p95, barge-in recovery; alerts routed." data-zh="SLO 已评审：RTF、post-stop wait p95、barge-in 恢复率；告警已路由。">SLOs reviewed: RTF, post-stop wait p95, barge-in recovery; alerts routed.</li>
+            <li data-en="Canary slice defined; error-budget gate decides promote or rollback; previous model loadable." data-zh="金丝雀切片已定义；错误预算门决定晋升或回滚；上一模型可加载。">Canary slice defined; error-budget gate decides promote or rollback; previous model loadable.</li>
+            <li data-en="PII desensitization verified on a log sample before the flywheel ingests anything." data-zh="飞轮摄入任何东西之前，先在日志样本上验证 PII 脱敏。">PII desensitization verified on a log sample before the flywheel ingests anything.</li>
+            <li data-en="Model downloads SHA-256-pinned; secrets in Keychain-style storage; no analytics." data-zh="模型下载 SHA-256 钉住；秘密在 Keychain 式存储；无 analytics。">Model downloads SHA-256-pinned; secrets in Keychain-style storage; no analytics.</li>
+          </ul>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const root = document.documentElement;
+      const languageButton = document.querySelector("button[data-language]");
+      const themeButton = document.querySelector("[data-theme-toggle]");
+      const translatable = [...document.querySelectorAll("[data-en][data-zh]")];
+      const localizedLinks = [...document.querySelectorAll("[data-en-href][data-zh-href]")];
+      let language = root.lang === "zh" ? "zh" : "en";
+      const heroLines = [...document.querySelectorAll(".hero-title > span")];
+      const heroSubtitle = document.querySelector(".hero-subtitle");
+      const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+      const streamTimers = [];
+      let streamToken = 0;
+
+      function clearStreamTimers() {
+        streamToken += 1;
+        streamTimers.splice(0).forEach(clearTimeout);
+      }
+
+      function wait(ms, token) {
+        return new Promise((resolve) => {
+          const timer = setTimeout(() => resolve(token === streamToken), ms);
+          streamTimers.push(timer);
+        });
+      }
+
+      function renderBrokenText(element, text) {
+        const marker = element.dataset.breakBefore;
+        const breakIndex = marker ? text.indexOf(marker) : -1;
+        element.replaceChildren();
+        if (breakIndex <= 0) {
+          element.textContent = text;
+          return;
+        }
+        element.append(document.createTextNode(text.slice(0, breakIndex)));
+        element.append(document.createElement("br"));
+        element.append(document.createTextNode(text.slice(breakIndex)));
+      }
+
+      async function streamText(element, text, token, breakBefore = "") {
+        element.style.visibility = "visible";
+        element.classList.add("is-streaming");
+        element.replaceChildren();
+        let textNode = document.createTextNode("");
+        element.append(textNode);
+        let breakInserted = false;
+        for (const character of Array.from(text)) {
+          if (token !== streamToken) return false;
+          if (!breakInserted && breakBefore && character === breakBefore) {
+            element.append(document.createElement("br"));
+            textNode = document.createTextNode("");
+            element.append(textNode);
+            breakInserted = true;
+          }
+          textNode.appendData(character);
+          await wait(/[，。！？；：,.!?;:]/.test(character) ? 62 : 18, token);
+        }
+        element.classList.remove("is-streaming");
+        return token === streamToken;
+      }
+
+      async function streamHero() {
+        clearStreamTimers();
+        const token = streamToken;
+        const lineTexts = heroLines.map((line) => line.textContent.trim());
+        const breakMarkers = heroLines.map((line) => line.dataset.breakBefore || "");
+        const subtitleText = heroSubtitle.textContent.trim();
+        if (reduceMotion.matches) {
+          heroLines.forEach((line, index) => renderBrokenText(line, lineTexts[index]));
+          return;
+        }
+        heroLines.forEach((line) => {
+          line.textContent = "";
+          line.style.visibility = "hidden";
+        });
+        heroSubtitle.textContent = "";
+        heroSubtitle.style.visibility = "hidden";
+        for (const [index, line] of heroLines.entries()) {
+          if (!(await streamText(line, lineTexts[index], token, breakMarkers[index]))) return;
+          await wait(110, token);
+        }
+        await streamText(heroSubtitle, subtitleText, token);
+      }
+
+      function applyLanguage() {
+        root.lang = language;
+        document.documentElement.dataset.language = language;
+        translatable.forEach((node) => { node.textContent = node.dataset[language]; });
+        localizedLinks.forEach((node) => { node.href = language === "zh" ? node.dataset.zhHref : node.dataset.enHref; });
+        languageButton.querySelector('[data-language-current="en"]').classList.toggle("is-current", language === "en");
+        languageButton.querySelector('[data-language-current="zh"]').classList.toggle("is-current", language === "zh");
+        try { localStorage.setItem("HK Voice Agent-language", language); } catch {}
+      }
+      languageButton.addEventListener("click", () => { language = language === "en" ? "zh" : "en"; applyLanguage(); });
+      themeButton.addEventListener("click", () => {
+        const next = root.dataset.theme === "dark" ? "light" : "dark";
+        root.dataset.theme = next;
+        themeButton.setAttribute("aria-pressed", String(next === "dark"));
+        try { localStorage.setItem("HK Voice Agent-theme", next); } catch {}
+      });
+      applyLanguage();
+      streamHero();
+      themeButton.setAttribute("aria-pressed", String(root.dataset.theme === "dark"));
+
+      document.querySelectorAll(".copy").forEach((button) => {
+        button.addEventListener("click", async () => {
+          const code = button.parentElement.querySelector("code");
+          try {
+            await navigator.clipboard.writeText(code.textContent);
+            button.textContent = "copied";
+            setTimeout(() => { button.textContent = "copy"; }, 1200);
+          } catch { button.textContent = "select"; }
+        });
+      });
+
+      const topbar = document.querySelector(".topbar");
+      const navLinks = [...document.querySelectorAll(".nav a")];
+      const sectionLinks = navLinks.filter((link) => link.getAttribute("href").startsWith("#"));
+      const sections = sectionLinks.map((link) => document.querySelector(link.getAttribute("href")));
+      const updateChrome = () => {
+        topbar.classList.toggle("is-scrolled", window.scrollY > 24);
+        const marker = 120;
+        let active = 0;
+        sections.forEach((section, index) => {
+          if (section && section.getBoundingClientRect().top <= marker) active = index;
+        });
+        sectionLinks.forEach((link, index) => link.classList.toggle("is-active", index === active));
+      };
+      window.addEventListener("scroll", updateChrome, { passive: true });
+      window.addEventListener("resize", updateChrome);
+      updateChrome();
+    })();
+  </script>
+</body>
+</html>

@@ -15,7 +15,7 @@ training target executes in this repository.
 2. **Rejection sampling** - best-of-n transcripts kept only when CER against
    the forced-alignment reference is below 0.10 and the langID gate passes;
    the kept pool feeds a second SFT pass.
-3. **GRPO** (`grpo_asr.yaml`) - `R = gate(langID) · (1 − CER)` with stage
+3. **GRPO** (`grpo_asr.yaml`) - `R = gate(langID) * (1 − CER)` with stage
    gates decode -> align -> langID before scoring. Continuous partial credit
    keeps within-group variance alive even when every rollout is imperfect
    (`docs/reward-design.md`).
@@ -41,10 +41,10 @@ training target executes in this repository.
 3. **S2S post-training** - the same recipe on Qwen2.5-Omni;
    promotion gated against the cascade (`docs/model-selection.md`).
 4. **Full-duplex episodes** - duplex runs add
-   `R = 0.5 · interruption_correctness + 0.3 · double_talk_resolution + 0.2 · backchannel_coverage`,
+   `R = 0.5 * interruption_correctness + 0.3 * double_talk_resolution + 0.2 * backchannel_coverage`,
    graded from the harness-side event log (`docs/full-duplex.md`).
 5. **Trilingual episodes** - reply-language decisions add
-   `R = 0.5 · response_language_accuracy + 0.3 · code_switch_preservation + 0.2 · (1 − language_confusion_rate)`,
+   `R = 0.5 * response_language_accuracy + 0.3 * code_switch_preservation + 0.2 * (1 − language_confusion_rate)`,
    graded from the reply-language decision log (`docs/language-policy.md`).
 
 ## Reference truth and verification anchors
@@ -52,7 +52,7 @@ training target executes in this repository.
 HK Voice Agent has no golden RTL; each family has an auditable reference anchor:
 
 - **ASR**: forced-alignment and seed transcripts gate rejection sampling
-  (CER < 0.10 plus langID) and GRPO (`R = gate(langID) · (1 − CER)`).
+  (CER < 0.10 plus langID) and GRPO (`R = gate(langID) * (1 − CER)`).
 - **TTS**: consented reference prompts anchor zero-shot synthesis; synthesis QC
   checks edit similarity >= 0.85, histogram KL <= 0.15 and 8-gram overlap <= 0.2;
   UTMOS / NISQA label DPO pairs offline and are never RL rewards.

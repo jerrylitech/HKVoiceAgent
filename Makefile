@@ -1,4 +1,4 @@
-PY ?= python3
+PY ?= $(shell if [ -x .venv/bin/python ]; then echo .venv/bin/python; else echo python3; fi)
 
 .PHONY: qa lint format test typecheck plan sim duplex trilingual funnel qc flywheel smoke smoke-deterministic site-dashboard
 
@@ -52,7 +52,7 @@ smoke-deterministic:
 	$(PY) -m hkvoiceagent.harness.smoke_voice_pipeline --profile data/smoke/smoke_profile.yaml
 
 site-dashboard: smoke-deterministic
-	cp artifacts/smoke/dashboard.html site/dashboard.html
+	$(PY) -c "from hkvoiceagent.harness.smoke_dashboard import write_site_dashboard; write_site_dashboard()"
 
 # No training / serving targets execute in this repository: hkvoiceagent/train/configs/,
 # hkvoiceagent/telemetry/ and deploy/ are plan artifacts (docs/distributed.md).

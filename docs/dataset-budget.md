@@ -1,4 +1,4 @@
-# Dataset budget: subset statistics and mixing
+# Dataset budget
 
 > 中文版: [dataset-budget.zh.md](dataset-budget.zh.md)
 

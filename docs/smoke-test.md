@@ -62,7 +62,7 @@ CER, dialect slices and anti-hacking need corpus scale and GPU
 - `artifacts/smoke/dashboard.html` is a temporary dashboard rendered from the
   run with the fixed title "HK Voice Agent Dashboard" and the eight-stage layout
   (data / model / training / inference / harness / eval / safety / ops) plus
-  ANNOTATION, FEEDBACK, PEOPLE and SMOKE tabs as horizontal clickable tabs
+  ANNOTATION, FEEDBACK, PEOPLE, SMOKE and DOCS tabs as horizontal clickable tabs
   without stage numbers (one panel visible at a time), a globe icon language menu
   that selects English or 中文, and a person icon account button to the right of
   the globe whose menu carries sign in, switch account with a user list,
@@ -74,28 +74,36 @@ CER, dialect slices and anti-hacking need corpus scale and GPU
   sticky tab navigation keeps the active tab in view and aligns the stage panel
   below the tab bar. Role
   defaults: admin lists every tab explicitly; researcher: data, model, training,
-  inference, harness, eval, safety, smoke; operator: inference, harness, eval,
-  safety, ops, feedback, smoke; reviewer: data, annotation, eval; annotator:
-  data, annotation; Experiencer: feedback. Personnel management renders one
+  inference, harness, eval, safety, smoke, docs; operator: inference, harness, eval,
+  safety, ops, feedback, smoke, docs; reviewer: data, annotation, eval, docs;
+  annotator: data, annotation, docs; Experiencer: feedback, docs. Personnel management renders one
   editable checkbox per permission per user; role defaults start checked and
   every checkbox can be toggled independently.
   Signing out hides the tabs and shows a sign-in notice; an account whose
   permissions are all removed shows a no-access notice with a reset button;
   keyboard tab navigation (ArrowLeft / ArrowRight / Home / End).
-  The DATA tab carries the dataset profile, filterable sample browser with
-  reviewer filter, reviewer / review metadata and clickable row detail dialogs.
-  The ANNOTATION tab carries the annotation platform where selecting an annotator
-  or role shows annotation members and task completion. The OPS tab carries the
-  feedback dashboard and operations metrics. The PEOPLE tab (admin only) manages
-  demo user roles with a user table (role selector, permissions, status) and a
-  role permission matrix; no account switch or logout actions live in PEOPLE. Action buttons copy rerun commands, play reply
-  audio, open artifacts, and show / hide trajectory JSON. The SMOKE tab aggregates each stage's single-run smoke result and
-  carries one run button per stage. The CLI prints its `file://` link to the
-  terminal, clickable in modern terminals. The page is regenerated each run and
-  git-ignored.
-- `site/dashboard.html` is a committed demo snapshot of the same dashboard
-  linked from the Dashboard tab on the project site; refresh it with
-  `make site-dashboard` after dashboard or telemetry changes.
+  The DATA tab carries the local corpus scale, profile histograms from
+  manifest segments, a filterable sample browser (language, zone, noise,
+  license) over the smoke manifest, the audio funnel, mixing table, manifest
+  rows and smoke counters. The ANNOTATION tab carries the clip-level manifest
+  queue awaiting review; no simulated annotator roster is rendered. The OPS tab
+  carries local smoke timings, the verified feedback dashboard, configured
+  scrape jobs and configured alerts, with report/config artifacts rendered
+  inline. The PEOPLE tab (admin only) manages demo user roles with a user table
+  (role selector, permissions, status) and a role permission matrix; no account
+  switch or logout actions live in PEOPLE. Action buttons copy rerun commands,
+  play reply audio, and show / hide trajectory JSON; artifact and config
+  contents are rendered inline in their panels instead of external "open" links.
+  The DOCS tab renders the project README and `docs/*.md` as grouped bilingual
+  sub-documents under System Design and the eight lifecycle stages, with sidebar
+  navigation, language-aware bodies and source links; no iframe is used. The
+  SMOKE tab aggregates each stage's single-run smoke result and carries one run
+  button per stage. The CLI prints its `file://` link to the terminal, clickable
+  in modern terminals. The page is regenerated each run and git-ignored.
+- `site/index.html` and `site/dashboard.html` are committed publishes of the same
+  dashboard; `site/docs.html` preserves the previous project homepage as a
+  standalone published page. Refresh them with `make site-dashboard` after
+  dashboard, telemetry, or artifact changes.
 - The FEEDBACK tab embeds a feedback form that posts to the local collector at
   `http://127.0.0.1:8788/feedback` (`docs/ops-runbook.md`), queues unsent
   submissions in `localStorage` (`hk-feedback-queue`) for retry, and can
@@ -104,43 +112,27 @@ CER, dialect slices and anti-hacking need corpus scale and GPU
   never collects audio or credentials; it records category, severity, stage,
   scenario, language, summary, details, expected behavior and explicit
   augmentation consent.
-- Alongside the page, `artifacts/smoke/scale-telemetry.json` is written as a
-  deterministic reference-scale snapshot (seed `20261224`, 40,000 sampled
-  sessions, 24 h window) grounded in `data/dataset-budget.yaml` and the docs.
-  Each tab renders its reference metrics, and the SMOKE tab renders the local
-  run evidence separately:
-  data corpus/multi-distribution profile/filterable sample browser with
-  reviewer filter/funnel/mixing (duration, language, scenario type, difficulty,
-  license; clickable sample metadata dialogs; funnel stages render green kept
-  bars and red dropped bars, each followed by its numeric count, with kept
-  counts decreasing layer by layer), annotation platform, model
-  management table (one row per checkpoint: status, base / license, intended
-  use, training, eval evidence, limitations, safety gates, artifact, owner /
-  status) and serving tiers, training TensorBoard scalar cards (loss,
-  learning rate, grad norm, tokens/s, MFU, GPU utilization/memory, reward, KL,
-  clip ratio, pass rate) with sparklines and checkpoints, inference
-  p50/p95/p99/max latency tables (TTFT, post-stop wait, ASR RTF, TTS first
-  audio, barge-in stop, end-to-end), histograms and 24 h series, harness
-  orchestration/duplex metrics/tools (tool metrics and tool-call
-  contract)/memory (static memory specs and checklists plus dynamic memory
-  stores)/MCP/Skill, eval quality tables and checkpoint
-  trends, automated failure analysis (preflight flags, fault split, failure
-  modes, evidence receipts, repair routes) and failure detector quality,
-  safety gates and red-team suites, and ops SLIs/SLOs, alerts with owners,
-  per-scenario / per-zone / per-language tails, bad-case kanban, service
-  health, resources, 24 h charts, retention and rollback.
+- Alongside the page, `artifacts/smoke/scale-telemetry.json` is written as an
+  actual local smoke telemetry snapshot (`meta.kind = actual_local_smoke_run`,
+  schema version `1`). It is built from the run's `smoke-report.json`,
+  `trajectory.json`, `manifest-smoke.jsonl`, `counters-smoke.json`, feedback
+  artifacts and repository telemetry/training configs; no reference-scale or
+  synthetic session sample is generated. The DATA tab renders local corpus
+  scale, manifest profile histograms, the 9-row segment browser, audio funnel
+  (green kept bars, red dropped bars with numeric counts), mixing table,
+  manifest rows and smoke counters. The MODEL tab renders smoke adapters,
+  profile/tier settings, training config files and inline config previews. The
+  TRAINING tab reports the CPU mock step only. The INFERENCE tab renders timings,
+  clip routing/replies and runtime guardrails. The HARNESS tab renders the task
+  outcome, episode actions, language policy, tool feedback and inline trajectory
+  JSON. The EVAL tab renders acceptance checks and stage metrics. The SAFETY tab
+  renders license gates, policy boundaries and inline gate evidence; red-team is
+  marked not run. The OPS tab renders timings, verified feedback, configured
+  scrape jobs/alerts and inline report/config previews.
 - Telemetry tables use a standardized keyed schema (`scale-telemetry.json`
   `meta.schema_version = "1"`): each table carries `columns` and `rows`, keys
   stay stable across runs while values vary, bilingual cells use `<key>_en` /
-  `<key>_zh`, and the renderer enforces the same cell count per row. Table
-  content is aligned with `docs/engineering-challenges.md` per stage: nine
-  funnel stages and synthesis gates, tokenizer / teacher / tier evidence and
-  speculative invariant, reward diagnostics and anti-hacking, streaming /
-  acceleration / tier guardrails, deterministic scenario and duplex contracts,
-  static memory knowledge base and dynamic memory/MCP/skill registry/tool
-  contract layers, automated failure analysis and detector quality, MER basis and human disagreement gate, audio egress default and accepted
-  attack regression episodes, per-slice tails, user feedback counts with
-  verification status, five mining signals and one full loop trace.
+  `<key>_zh`, and the renderer enforces the same cell count per row.
 - `make smoke` completes within the profile budget (`data/smoke/smoke_profile.yaml`,
   15 min first run including weight download, 5 min cached) and produces reply
   WAVs through Qwen3-TTS.
@@ -157,7 +149,7 @@ CER, dialect slices and anti-hacking need corpus scale and GPU
 - `hkvoiceagent/harness/smoke_voice_pipeline.py` - chain runner
 - `hkvoiceagent/harness/smoke_dashboard.py` - HTML dashboard renderer
 - `hkvoiceagent/harness/dashboard_visual_components.py` - shared bilingual dashboard components
-- `hkvoiceagent/harness/dashboard_telemetry.py` - deterministic reference-scale telemetry
+- `hkvoiceagent/harness/dashboard_actuals.py` - actual local smoke telemetry from run artifacts and repository configs
 - `hkvoiceagent/harness/user_feedback_collector.py` - local feedback HTTP collector, verification CLI and augmentation export
 - `tests/test_smoke_voice_pipeline.py` - deterministic-tier acceptance tests
 - `docs/model-selection.md` (VAD / TTS choices), `docs/eval-metrics.md`
@@ -179,5 +171,5 @@ CER, dialect slices and anti-hacking need corpus scale and GPU
   checked for wiring only. Cantonese synthesis quality stays on the CosyVoice2
   line (`docs/model-selection.md`).
 - Smoke records wall-clock stage times; it does not itself measure RTF or
-  post-stop-wait percentiles. Those percentiles come from the deterministic
-  reference-scale snapshot, which is planning evidence, not a production run.
+  post-stop-wait percentiles. Those percentiles require the evaluation suites
+  in `docs/eval-metrics.md` at corpus scale, not a smoke run.

@@ -1,4 +1,4 @@
-# 数据集预算：子集统计与配比
+# 数据集预算
 
 > English: [dataset-budget.md](dataset-budget.md)
 

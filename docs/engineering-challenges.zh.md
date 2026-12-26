@@ -1,4 +1,4 @@
-# 按阶段看工程难点与设计判断
+# 工程难点
 
 > English: [engineering-challenges.md](engineering-challenges.md)
 
@@ -12,7 +12,7 @@ eval -> safety -> ops）逐段记录五件事：项目难点与麻烦点、针�
 设计判断、人与AI分工、期望结果与验收条件、相关文档与代码。文中阈值是首次
 运行必须对照上报的契约，不是已经拿到的结果。
 
-## 01 / DATA - 许可证门控的数据飞轮
+## 1 / DATA - 许可证门控的数据飞轮
 
 ### 项目难点与麻烦点
 
@@ -75,7 +75,7 @@ eval -> safety -> ops）逐段记录五件事：项目难点与麻烦点、针�
 `hkvoiceagent/data/synthetic_audio_quality_checks.py`、
 `hkvoiceagent/data/online_log_feedback_loop.py`。
 
-## 02 / MODEL - 每层都要支持粤语
+## 2 / MODEL - 每层都要支持粤语
 
 ### 项目难点与麻烦点
 
@@ -124,7 +124,7 @@ eval -> safety -> ops）逐段记录五件事：项目难点与麻烦点、针�
 `docs/model-selection.zh.md`、`docs/inference-serving.zh.md`、
 `hkvoiceagent/train/configs/`。
 
-## 03 / TRAINING - 奖励与防刷分
+## 3 / TRAINING - 奖励与防刷分
 
 ### 项目难点与麻烦点
 
@@ -147,9 +147,9 @@ eval -> safety -> ops）逐段记录五件事：项目难点与麻烦点、针�
 ### 关键设计判断
 
 - **一架阶梯，不是一张配方**：SFT + 拒绝采样 -> ASR GRPO
-  `R = gate(langID)·(1−CER)` -> TTS SFT + DPO（UTMOS / NISQA 只作离线标注器，
+  `R = gate(langID)*(1−CER)` -> TTS SFT + DPO（UTMOS / NISQA 只作离线标注器，
   绝不当在线奖励）-> agent GRPO 轨迹级 + 过程奖励。
-- **三语奖励** `R = 0.5·准确率 + 0.3·保留率 + 0.2·(1−混淆率)`，以评分细则
+- **三语奖励** `R = 0.5*准确率 + 0.3*保留率 + 0.2*(1−混淆率)`，以评分细则
   封顶使刷混淆项算回归，且单语回合绝不凭空造出混淆项。共四个奖励族
   （ASR、语音 Agent、双工、三语），全部钉在代码里并有单元测试。
 - **默认 GRPO 而非 PPO**：组内相对优势不需要学价值网络，契合可验证奖励
@@ -174,7 +174,7 @@ eval -> safety -> ops）逐段记录五件事：项目难点与麻烦点、针�
 `docs/training-objectives.zh.md`、`docs/reward-design.zh.md`、
 `hkvoiceagent/train/reward.py`、`hkvoiceagent/train/configs/`。
 
-## 04 / INFERENCE - 尾部、流式与加速
+## 4 / INFERENCE - 尾部、流式与加速
 
 ### 项目难点与麻烦点
 
@@ -215,7 +215,7 @@ eval -> safety -> ops）逐段记录五件事：项目难点与麻烦点、针�
 `docs/inference-serving.zh.md`、`docs/distributed.zh.md`、
 `hkvoiceagent/eval/speech_metrics.py`。
 
-## 05 / HARNESS - 确定性场景模拟
+## 5 / HARNESS - 确定性场景模拟
 
 ### 项目难点与麻烦点
 
@@ -277,7 +277,7 @@ eval -> safety -> ops）逐段记录五件事：项目难点与麻烦点、针�
 `hkvoiceagent/harness/response_language_policy.py`、
 `hkvoiceagent/harness/trajectory_schema.py`。
 
-## 06 / EVAL - 指标与防刷分
+## 6 / EVAL - 指标与防刷分
 
 ### 项目难点与麻烦点
 
@@ -327,7 +327,7 @@ eval -> safety -> ops）逐段记录五件事：项目难点与麻烦点、针�
 `hkvoiceagent/eval/duplex_interaction_metrics.py`、
 `hkvoiceagent/eval/language_consistency_metrics.py`。
 
-## 07 / SAFETY - 语音攻击面
+## 7 / SAFETY - 语音攻击面
 
 ### 项目难点与麻烦点
 
@@ -366,7 +366,7 @@ eval -> safety -> ops）逐段记录五件事：项目难点与麻烦点、针�
 `docs/safety-playbook.zh.md`；`hkvoiceagent/data/online_log_feedback_loop.py`、
 `hkvoiceagent/data/synthetic_audio_quality_checks.py`。
 
-## 08 / OPS - 尾部、金丝雀与闭环运营
+## 8 / OPS - 尾部、金丝雀与闭环运营
 
 ### 项目难点与麻烦点
 

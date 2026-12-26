@@ -1,4 +1,4 @@
-# Engineering challenges by lifecycle stage
+# Engineering challenges
 
 > 中文版: [engineering-challenges.zh.md](engineering-challenges.zh.md)
 
@@ -15,7 +15,7 @@ how work splits between humans and AI, the expected outcome with acceptance
 criteria, and where each item lives in the repo. Thresholds stated here are
 contracts the first runs must report against, not results already achieved.
 
-## 01 / DATA - gated audio data flywheel
+## 1 / DATA - gated audio data flywheel
 
 ### Challenges and pain points
 
@@ -92,7 +92,7 @@ contracts the first runs must report against, not results already achieved.
 `hkvoiceagent/data/synthetic_audio_quality_checks.py`,
 `hkvoiceagent/data/online_log_feedback_loop.py`.
 
-## 02 / MODEL - Cantonese support at every tier
+## 2 / MODEL - Cantonese support at every tier
 
 ### Challenges and pain points
 
@@ -152,7 +152,7 @@ contracts the first runs must report against, not results already achieved.
 `docs/model-selection.md`, `docs/inference-serving.md`,
 `hkvoiceagent/train/configs/`.
 
-## 03 / TRAINING - rewards and anti-hacking
+## 3 / TRAINING - rewards and anti-hacking
 
 ### Challenges and pain points
 
@@ -182,10 +182,10 @@ contracts the first runs must report against, not results already achieved.
 ### Key design judgments
 
 - **A ladder, not one recipe**: SFT + rejection sampling -> ASR GRPO
-  `R = gate(langID) · (1 − CER)` -> TTS SFT + DPO (UTMOS / NISQA as offline
+  `R = gate(langID) * (1 − CER)` -> TTS SFT + DPO (UTMOS / NISQA as offline
   labelers only, never an online reward) -> agent GRPO with trajectory-level
   and process rewards.
-- **Trilingual reward** `R = 0.5·accuracy + 0.3·preservation + 0.2·(1−confusion)`,
+- **Trilingual reward** `R = 0.5*accuracy + 0.3*preservation + 0.2*(1−confusion)`,
   rubric-bounded so farming the confusion term is a regression, and confusion
   is never invented on monolingual turns. Four reward families in total (ASR,
   voice-agent, duplex, trilingual), all pinned in code with unit tests.
@@ -216,7 +216,7 @@ contracts the first runs must report against, not results already achieved.
 `docs/training-objectives.md`, `docs/reward-design.md`,
 `hkvoiceagent/train/reward.py`, `hkvoiceagent/train/configs/`.
 
-## 04 / INFERENCE - tails, streaming and acceleration
+## 4 / INFERENCE - tails, streaming and acceleration
 
 ### Challenges and pain points
 
@@ -267,7 +267,7 @@ contracts the first runs must report against, not results already achieved.
 `docs/inference-serving.md`, `docs/distributed.md`,
 `hkvoiceagent/eval/speech_metrics.py`.
 
-## 05 / HARNESS - deterministic scenario simulation
+## 5 / HARNESS - deterministic scenario simulation
 
 ### Challenges and pain points
 
@@ -343,7 +343,7 @@ contracts the first runs must report against, not results already achieved.
 `hkvoiceagent/harness/response_language_policy.py`,
 `hkvoiceagent/harness/trajectory_schema.py`.
 
-## 06 / EVAL - metrics and anti-hacking
+## 6 / EVAL - metrics and anti-hacking
 
 ### Challenges and pain points
 
@@ -403,7 +403,7 @@ contracts the first runs must report against, not results already achieved.
 `hkvoiceagent/eval/duplex_interaction_metrics.py`,
 `hkvoiceagent/eval/language_consistency_metrics.py`.
 
-## 07 / SAFETY - the voice attack surface
+## 7 / SAFETY - the voice attack surface
 
 ### Challenges and pain points
 
@@ -451,7 +451,7 @@ contracts the first runs must report against, not results already achieved.
 `docs/safety-playbook.md`; `hkvoiceagent/data/online_log_feedback_loop.py`,
 `hkvoiceagent/data/synthetic_audio_quality_checks.py`.
 
-## 08 / OPS - tails, canaries and flywheel ops
+## 8 / OPS - tails, canaries and flywheel ops
 
 ### Challenges and pain points
 

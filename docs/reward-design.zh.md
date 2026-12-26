@@ -1,4 +1,4 @@
-# 奖励设计：门控部分分 + 过程奖励
+# 奖励设计
 
 > English: [reward-design.md](reward-design.md)
 

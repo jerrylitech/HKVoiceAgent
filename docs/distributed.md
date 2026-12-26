@@ -1,4 +1,4 @@
-# Distributed architecture and sizing
+# Distributed architecture
 
 > 中文版: [distributed.zh.md](distributed.zh.md)
 

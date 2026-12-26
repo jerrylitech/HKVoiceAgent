@@ -1,4 +1,4 @@
-# Language policy: Hong Kong trilingual listening and speaking
+# Language policy
 
 > 中文版: [language-policy.zh.md](language-policy.zh.md)
 

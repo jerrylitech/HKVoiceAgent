@@ -1,4 +1,4 @@
-# 分布式架构与规模测算
+# 分布式架构
 
 > English: [distributed.md](distributed.md)
 
