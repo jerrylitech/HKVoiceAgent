@@ -300,7 +300,7 @@ def test_dashboard_renders_report_and_file_link(tmp_path):
     ):
         assert group_label in page
     assert 'data-doc-target="readme"' in page
-    assert 'data-en="🎙️ Overview" data-zh="🎙️ 概述"' in page
+    assert 'data-en="🎙️ HK Voice Agent" data-zh="🎙️ HK Voice Agent"' in page
     assert 'data-en="Analysis" data-zh="分析"' in page
     assert ".dataset-dialog-body table { font-size: 12px; table-layout: fixed; }" in page
     assert ".dataset-dialog-body td { vertical-align: top; overflow-wrap: anywhere; }" in page
